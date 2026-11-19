@@ -265,6 +265,8 @@
        - pour un projet de Works : dans data/works.json (voir section 2d) ;
        - pour le showreel : sur le bouton lui-même (data-title, data-meta, data-video…).
      Un film au format 9:16 s'affiche en vertical, avec sa légende à droite.
+     Un lien YouTube ou Vimeo (lien externe d'un projet, champ vidéo, ou data-video du showreel)
+     est lu dans la lightbox avec le lecteur du site hébergeur (iframe), au lieu d'un nouvel onglet.
      Se ferme : clic en dehors du panneau, Échap, Retour arrière, bouton Précédent du navigateur
      (on empile une entrée d'historique à l'ouverture). */
   const lightbox = document.querySelector('[data-lightbox]');
@@ -273,6 +275,8 @@
   const lbMissing = lightbox.querySelector('.lightbox__missing');
   const lbClose = lightbox.querySelector('[data-lightbox-close]');
   const lbFields = lightbox.querySelectorAll('[data-field]');
+  const lbFrame = lightbox.querySelector('.lightbox__frame');
+  let lbEmbed = null; // lecteur YouTube / Vimeo en cours (iframe)
   const pageParts = [header, document.getElementById('main'), document.querySelector('.site-footer')];
 
   let lbOpen = false;
@@ -285,9 +289,11 @@
     const card = trigger.closest('.work');
     const work = card && worksById.get(card.dataset.id);
     if (work) {
+      const embed = workEmbed(work);
       return {
         title: work.title,
         meta: workMeta(work),
+        embed,
         video: (work.video && work.video.mp4) || '',
         webm: (work.video && work.video.webm) || '',
         poster: '', // l'affiche (817 × 1089) sert de vignette, pas d'image d'attente pour une vidéo 16:9 / 9:16
@@ -295,14 +301,36 @@
         brief: isShown(work, 'brief') ? work.brief || '' : '',
         concept: isShown(work, 'concept') ? work.concept || '' : '',
         tools: !isShown(work, 'tools') ? '' : Array.isArray(work.tools) ? work.tools.join(', ') : (work.tools || ''),
-        vertical: work.format === '9:16',
+        vertical: work.format === '9:16' || !!(embed && embed.vertical),
       };
     }
+    // Showreel : data-video peut aussi être un lien YouTube / Vimeo
     const d = trigger.dataset;
+    const embed = embedFor(d.video);
     return {
-      title: d.title || '', meta: d.meta || '', video: d.video || '', webm: d.webm || '', poster: d.poster || '',
-      brief: d.brief || '', concept: d.concept || '', tools: d.tools || '', vertical: d.format === '9:16',
+      title: d.title || '', meta: d.meta || '', embed, video: d.video || '', webm: d.webm || '', poster: d.poster || '',
+      brief: d.brief || '', concept: d.concept || '', tools: d.tools || '',
+      vertical: d.format === '9:16' || !!(embed && embed.vertical),
     };
+  }
+
+  function clearEmbed() {
+    if (lbEmbed) { lbEmbed.remove(); lbEmbed = null; } // retirer l'iframe coupe aussi le son
+  }
+
+  // Lecteur YouTube / Vimeo à la place de la balise vidéo
+  function showEmbed(film) {
+    lbVideo.hidden = true;
+    lbVideo.removeAttribute('src');
+    const frame = document.createElement('iframe');
+    frame.className = 'lightbox__embed';
+    frame.src = film.embed.src;
+    frame.title = (film.title ? film.title + ' · ' : '') + film.embed.provider + ' video';
+    frame.allow = 'autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write; web-share';
+    frame.allowFullscreen = true;
+    frame.referrerPolicy = 'strict-origin-when-cross-origin'; // demandé par YouTube pour la lecture intégrée
+    lbFrame.append(frame);
+    lbEmbed = frame;
   }
 
   function showMissing() {
@@ -322,6 +350,8 @@
     if (facts) facts.hidden = !facts.querySelector(':scope > div:not([hidden])');
     lightbox.classList.toggle('is-vertical', !!film.vertical);
     lbMissing.hidden = true;
+    clearEmbed();
+    if (film.embed) { showEmbed(film); return; }
     lbVideo.hidden = false;
     if (film.poster) lbVideo.poster = film.poster; else lbVideo.removeAttribute('poster');
     if (!film.video) { showMissing(); return; }
@@ -363,6 +393,7 @@
     lightbox.classList.remove('is-open');
     playSound('lightbox-close');
     lbVideo.pause();
+    clearEmbed();
     document.body.classList.remove('has-lightbox');
     pageParts.forEach((el) => { if (el) el.inert = false; });
     if (!reduceMotion.matches && !video.hidden) video.play().catch(() => {});
@@ -432,20 +463,75 @@
           w.hidden = true;
         }
       });
+      rail.refresh(true); // la ligne a changé : carrousel ou non, retour au début
       document.dispatchEvent(new Event('cursor:refresh'));
     });
   });
 
   /* 2d. WORKS : PROJETS LUS DANS data/works.json ---------------------------------
      Format : { "version": 1, "works": [ ... ] }. L'ordre du tableau est l'ordre d'affichage ;
-     le projet « featured » est affiché en grand, en premier. Un projet avec « externalUrl »
-     ouvre ce lien (nouvel onglet) au lieu de la lightbox.
+     le projet « featured » est affiché en grand, en premier. Un projet avec « externalUrl » :
+       - lien YouTube ou Vimeo : la vidéo est lue dans la lightbox (lecteur intégré) ;
+       - autre lien : il s'ouvre dans un nouvel onglet.
+     Le champ vidéo (video.mp4) accepte aussi un lien YouTube ou Vimeo.
      Le fichier est modifié avec l'outil orikawa-works-editor (dossier voisin du site).
      Ouverture du site en double-cliquant sur index.html : le navigateur bloque la lecture
      du fichier, il faut passer par un serveur local (Live Server). */
   const WORKS_FILE = 'data/works.json';
   const worksList = document.querySelector('[data-works-list]');
+  const worksFeatured = document.querySelector('[data-works-featured]') || worksList;
   const worksById = new Map();
+
+  /* Liens YouTube / Vimeo -> adresse du lecteur intégré (ou null si le lien n'en est pas un).
+     YouTube : watch?v=, youtu.be/, shorts/ (vertical), embed/, live/ ; « t= » (début) est conservé.
+     Lecteur YouTube sans cookies (youtube-nocookie.com), Vimeo sans suivi (dnt). Vimeo non répertorié :
+     le code privé du lien (vimeo.com/123/abc… ou ?h=abc…) est conservé. */
+  function embedFor(url) {
+    if (!url || typeof url !== 'string') return null;
+    let u;
+    try { u = new URL(url.trim()); } catch (err) { return null; }
+    if (!/^https?:$/.test(u.protocol)) return null;
+    const host = u.hostname.replace(/^(www|m|music)\./, '');
+
+    let id = null;
+    let vertical = false;
+    if (host === 'youtu.be') id = u.pathname.split('/')[1];
+    else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+      if (u.pathname === '/watch') id = u.searchParams.get('v');
+      else {
+        const m = u.pathname.match(/^\/(embed|shorts|live|v)\/([^/]+)/);
+        if (m) { id = m[2]; vertical = m[1] === 'shorts'; }
+      }
+    }
+    if (id && /^[\w-]{6,20}$/.test(id)) {
+      const p = new URLSearchParams({ autoplay: '1', rel: '0', playsinline: '1' });
+      const start = toSeconds(u.searchParams.get('t') || u.searchParams.get('start'));
+      if (start) p.set('start', String(start));
+      return { provider: 'YouTube', vertical, src: 'https://www.youtube-nocookie.com/embed/' + id + '?' + p };
+    }
+
+    if (host === 'vimeo.com' || host === 'player.vimeo.com') {
+      const m = u.pathname.match(/\/(\d{6,})(?:\/([0-9a-f]{6,}))?\/?$/);
+      if (m) {
+        const p = new URLSearchParams({ autoplay: '1', dnt: '1', title: '0', byline: '0', portrait: '0' });
+        const hash = u.searchParams.get('h') || m[2];
+        if (hash) p.set('h', hash);
+        return { provider: 'Vimeo', vertical: false, src: 'https://player.vimeo.com/video/' + m[1] + '?' + p };
+      }
+    }
+    return null;
+  }
+  // « 90 », « 90s », « 1m30s », « 1h2m3s » -> secondes
+  function toSeconds(t) {
+    if (!t) return 0;
+    if (/^\d+$/.test(t)) return Number(t);
+    const m = String(t).match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/);
+    return m ? (Number(m[1] || 0) * 3600 + Number(m[2] || 0) * 60 + Number(m[3] || 0)) : 0;
+  }
+  // Lecteur intégré d'un projet : son lien externe s'il est YouTube / Vimeo, sinon son champ vidéo
+  const workEmbed = (w) => embedFor(w.externalUrl) || embedFor(w.video && w.video.mp4);
+  // Projet qui s'ouvre dans un nouvel onglet : lien externe qui n'est ni YouTube ni Vimeo
+  const opensTab = (w) => !!w.externalUrl && !embedFor(w.externalUrl);
   const POSTER_ANGLES = [120, 160, 200, 75, 30, 250]; // dégradés d'attente, tant qu'il n'y a pas d'image
 
   // Ligne de type : « Vertical product video · Concept »
@@ -462,7 +548,7 @@
 
   function renderWork(w, index) {
     const featured = !!w.featured;
-    const external = !!w.externalUrl;
+    const external = opensTab(w);
     const li = el('li', 'work reveal' + (featured ? ' work--featured' : ''));
     li.dataset.id = w.id;
     li.dataset.category = w.category;
@@ -520,12 +606,245 @@
     const ordered = featured ? [featured, ...all.filter((w) => w !== featured)] : all;
     ordered.forEach((w, i) => {
       const li = renderWork(w, i);
-      worksList.append(li);
+      (w === featured ? worksFeatured : worksList).append(li);
       observeReveal(li);
     });
+    rail.refresh();
     document.dispatchEvent(new Event('cursor:refresh'));
   }
   loadWorks();
+
+  /* 2e. WORKS : CARROUSEL ---------------------------------------------------------
+     Les projets (hors projet à la une) sont sur une seule ligne. S'ils n'y tiennent pas tous
+     (beaucoup de projets, ou écran étroit), la ligne devient un carrousel :
+       - elle défile toute seule, lentement, en aller-retour (pause d'un instant à chaque bout) ;
+       - le défilement s'arrête quand la souris est dessus, au toucher, au clavier, pendant un film,
+         et reprend quelques secondes après ;
+       - flèches (une page d'affiches à la fois, alignée sur une affiche) ;
+       - glisser à la souris (avec un peu d'élan au lâcher) ; au doigt, le défilement natif ;
+       - barre fine sous la ligne : elle suit le défilement, on peut la glisser ou cliquer dessus.
+     Mouvement réduit : pas de défilement automatique, le reste fonctionne.
+     Réglages : RAIL ci-dessous. */
+  const RAIL = {
+    speed: 26,          // défilement automatique (px par seconde)
+    startDelay: 1500,   // attente avant le premier défilement (ms)
+    endPause: 1800,     // pause à chaque bout de la ligne (ms)
+    resumeAfter: 3000,  // reprise après une action du visiteur (ms)
+    dragThreshold: 6,   // distance avant qu'un appui devienne un glissé (px)
+  };
+  const rail = initRail(document.querySelector('[data-works-rail]'));
+
+  function initRail(root) {
+    const noop = { refresh() {} };
+    if (!root || !worksList) return noop;
+    const track = worksList;
+    const controls = root.querySelector('[data-rail-controls]');
+    const bar = root.querySelector('[data-rail-bar]');
+    const thumb = root.querySelector('[data-rail-thumb]');
+    const prev = root.querySelector('[data-rail-prev]');
+    const next = root.querySelector('[data-rail-next]');
+
+    let active = false;       // la ligne déborde : mode carrousel
+    let visible = false;      // la ligne est à l'écran
+    let hovered = false, focused = false, dragging = false;
+    let holdUntil = 0;        // pas de défilement automatique avant cet instant
+    let dir = 1, pos = 0, last = 0, frame = 0, inertia = 0, uiFrame = 0;
+
+    const maxScroll = () => Math.max(0, track.scrollWidth - track.clientWidth);
+    const hold = (ms) => { holdUntil = Math.max(holdUntil, performance.now() + ms); };
+
+    // Largeur d'une affiche + écart, et nombre d'affiches entières visibles
+    function metrics() {
+      const card = track.querySelector('.work:not([hidden])');
+      const cs = getComputedStyle(track);
+      const gap = parseFloat(cs.columnGap) || 0;
+      const inner = track.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const per = card ? card.getBoundingClientRect().width + gap : inner;
+      return { per, perPage: Math.max(1, Math.floor((inner + gap) / per)) };
+    }
+
+    // Barre et flèches
+    function paint() {
+      uiFrame = 0;
+      if (!active) return;
+      const max = maxScroll();
+      const x = Math.min(max, Math.max(0, track.scrollLeft));
+      const barW = bar.clientWidth;
+      const thumbW = Math.max(32, barW * (track.clientWidth / track.scrollWidth));
+      thumb.style.width = thumbW + 'px';
+      thumb.style.transform = `translateX(${max ? (x / max) * (barW - thumbW) : 0}px)`;
+      prev.setAttribute('aria-disabled', String(x <= 1));
+      next.setAttribute('aria-disabled', String(x >= max - 1));
+    }
+    const schedulePaint = () => { if (!uiFrame) uiFrame = requestAnimationFrame(paint); };
+
+    // Mode carrousel ou non (au chargement, au redimensionnement, après un filtre)
+    function refresh(resetScroll) {
+      if (resetScroll) { stopInertia(); track.scrollLeft = 0; pos = 0; dir = 1; hold(RAIL.startDelay); }
+      active = maxScroll() > 2;
+      root.classList.toggle('is-carousel', active);
+      controls.hidden = !active;
+      if (active) paint();
+      start();
+    }
+
+    // --- Défilement automatique ---------------------------------------------
+    const canRun = () => active && visible && !reduceMotion.matches;
+    const paused = () => hovered || focused || dragging || inertia || lbOpen || document.hidden;
+
+    function tick(now) {
+      frame = 0;
+      if (!canRun()) return;
+      const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
+      last = now;
+      if (paused()) hold(RAIL.resumeAfter / 2);
+      else if (now >= holdUntil) {
+        const max = maxScroll();
+        if (Math.abs(track.scrollLeft - pos) > 2) pos = track.scrollLeft; // le visiteur a fait défiler
+        pos += dir * RAIL.speed * dt;
+        if (pos >= max) { pos = max; dir = -1; hold(RAIL.endPause); }
+        else if (pos <= 0) { pos = 0; dir = 1; hold(RAIL.endPause); }
+        track.scrollLeft = pos;
+      }
+      frame = requestAnimationFrame(tick);
+    }
+    function start() {
+      if (frame || !canRun()) return;
+      last = 0;
+      pos = track.scrollLeft;
+      frame = requestAnimationFrame(tick);
+    }
+
+    // --- Flèches -----------------------------------------------------------------
+    function go(step) {
+      stopInertia();
+      hold(RAIL.resumeAfter);
+      const { per, perPage } = metrics();
+      const index = Math.round(track.scrollLeft / per) + step * perPage;
+      const left = Math.min(maxScroll(), Math.max(0, index * per));
+      track.scrollTo({ left, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+      pos = left;
+      dir = step > 0 ? 1 : -1;
+    }
+    prev.addEventListener('click', () => { if (prev.getAttribute('aria-disabled') !== 'true') go(-1); });
+    next.addEventListener('click', () => { if (next.getAttribute('aria-disabled') !== 'true') go(1); });
+
+    // --- Glisser à la souris (le doigt utilise le défilement natif) -------------
+    let drag = null;
+    let suppressClick = false;
+    function stopInertia() { cancelAnimationFrame(inertia); inertia = 0; }
+    function glide(v) { // v : pixels par image, freinée peu à peu
+      stopInertia();
+      if (reduceMotion.matches || Math.abs(v) < 0.5) return;
+      const step = () => {
+        track.scrollLeft += v;
+        v *= 0.92;
+        inertia = Math.abs(v) > 0.5 ? requestAnimationFrame(step) : 0;
+        if (!inertia) hold(RAIL.resumeAfter);
+      };
+      inertia = requestAnimationFrame(step);
+    }
+    track.addEventListener('pointerdown', (e) => {
+      if (!active || e.pointerType !== 'mouse' || e.button !== 0) return;
+      stopInertia();
+      drag = { id: e.pointerId, x: e.clientX, left: track.scrollLeft, moved: false, lastX: e.clientX, lastT: e.timeStamp, v: 0 };
+    });
+    track.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x;
+      if (!drag.moved) {
+        if (Math.abs(dx) < RAIL.dragThreshold) return;
+        drag.moved = true;
+        dragging = true;
+        track.setPointerCapture(e.pointerId);
+        track.classList.add('is-dragging');
+      }
+      track.scrollLeft = drag.left - dx;
+      const dt = e.timeStamp - drag.lastT;
+      if (dt > 0) drag.v = (e.clientX - drag.lastX) / dt; // px par ms
+      drag.lastX = e.clientX;
+      drag.lastT = e.timeStamp;
+    });
+    function endDrag(e) {
+      if (!drag || (e && e.pointerId !== drag.id)) return;
+      if (drag.moved) {
+        // Le clic qui suit un glissé n'ouvre pas le projet
+        suppressClick = true;
+        setTimeout(() => { suppressClick = false; }, 0);
+        track.classList.remove('is-dragging');
+        const recent = e && e.timeStamp - drag.lastT < 80; // la souris bougeait encore au lâcher
+        glide(recent ? -drag.v * 16 : 0);
+      }
+      dragging = false;
+      drag = null;
+      hold(RAIL.resumeAfter);
+    }
+    track.addEventListener('pointerup', endDrag);
+    track.addEventListener('pointercancel', endDrag);
+    track.addEventListener('lostpointercapture', endDrag);
+    track.addEventListener('click', (e) => {
+      if (!suppressClick) return;
+      e.preventDefault();
+      e.stopPropagation();
+      suppressClick = false;
+    }, true);
+    track.addEventListener('dragstart', (e) => e.preventDefault()); // pas de glisser-déposer des liens / images
+
+    // Doigt, molette, pavé tactile : le visiteur fait défiler lui-même
+    ['touchstart', 'wheel'].forEach((type) => track.addEventListener(type, () => { stopInertia(); hold(RAIL.resumeAfter); }, { passive: true }));
+
+    // --- Barre de défilement --------------------------------------------------
+    let barDrag = null;
+    bar.addEventListener('pointerdown', (e) => {
+      if (!active || e.button !== 0) return;
+      e.preventDefault();
+      stopInertia();
+      hold(RAIL.resumeAfter);
+      const r = bar.getBoundingClientRect();
+      const t = thumb.getBoundingClientRect();
+      const thumbW = t.width;
+      // Appui hors du curseur : il saute sous la souris, puis suit le glissé
+      const grab = e.clientX >= t.left && e.clientX <= t.right ? e.clientX - t.left : thumbW / 2;
+      barDrag = { id: e.pointerId, r, thumbW, grab };
+      bar.setPointerCapture(e.pointerId);
+      bar.classList.add('is-dragging');
+      moveBar(e);
+    });
+    function moveBar(e) {
+      if (!barDrag || e.pointerId !== barDrag.id) return;
+      const range = barDrag.r.width - barDrag.thumbW;
+      const ratio = range > 0 ? (e.clientX - barDrag.r.left - barDrag.grab) / range : 0;
+      track.scrollLeft = Math.min(1, Math.max(0, ratio)) * maxScroll();
+      hold(RAIL.resumeAfter);
+    }
+    bar.addEventListener('pointermove', moveBar);
+    const endBar = () => { barDrag = null; bar.classList.remove('is-dragging'); hold(RAIL.resumeAfter); };
+    bar.addEventListener('pointerup', endBar);
+    bar.addEventListener('pointercancel', endBar);
+
+    // --- Pauses : souris dessus, focus clavier dedans --------------------------
+    root.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hovered = true; });
+    root.addEventListener('pointerleave', () => { hovered = false; });
+    root.addEventListener('focusin', () => { focused = true; });
+    root.addEventListener('focusout', (e) => { if (!root.contains(e.relatedTarget)) focused = false; });
+
+    track.addEventListener('scroll', schedulePaint, { passive: true });
+    if ('ResizeObserver' in window) new ResizeObserver(() => refresh()).observe(track);
+    else window.addEventListener('resize', () => refresh());
+    // L'attente avant le premier défilement part de la première apparition de la ligne à l'écran
+    let seen = false;
+    const onShow = () => { if (!seen) { seen = true; hold(RAIL.startDelay); } start(); };
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting;
+        if (visible) onShow();
+      }).observe(root);
+    } else { visible = true; onShow(); }
+    reduceMotion.addEventListener('change', () => start());
+    document.addEventListener('visibilitychange', () => start());
+
+    return { refresh };
+  }
 
   /* 3. HEADER ----------------------------------------------------------------
      - fond dès le début du défilement, filet une fois le hero passé ;
@@ -863,6 +1182,9 @@
     document.addEventListener('pointerup', () => { down = false; kick(); });
     // Sortie de la fenêtre : le curseur s'efface
     document.documentElement.addEventListener('pointerleave', () => cursor.classList.add('is-hidden'));
+    // Lecteur YouTube / Vimeo (iframe) : la page ne reçoit plus la souris, le lecteur montre son propre
+    // curseur. Le nôtre s'efface, et revient au prochain mouvement hors du lecteur.
+    document.addEventListener('pointerover', (e) => { if (e.target.tagName === 'IFRAME') cursor.classList.add('is-hidden'); });
     window.addEventListener('blur', () => cursor.classList.add('is-hidden'));
 
     document.addEventListener('cursor:refresh', () => requestAnimationFrame(refresh));

@@ -73,11 +73,11 @@ Vérifié de 280 px (petit téléphone) à 2560 px (grand écran), en hauteur et
 
 | Largeur | Ce qui change |
 |---|---|
-| ≥ 1800 px | 6 affiches par ligne dans Works |
-| ≤ 1080 px | 4 affiches par ligne ; les bulles d'About passent sur plusieurs lignes |
+| ≥ 1800 px | 6 affiches visibles dans Works |
+| ≤ 1080 px | 4 affiches visibles ; les bulles d'About passent sur plusieurs lignes |
 | ≤ 960 px | About en une colonne (photo, puis texte) ; lightbox avec la légende sous la vidéo 16:9 |
-| ≤ 900 px | menu plein écran ; 3 affiches par ligne |
-| ≤ 760 px | téléphone : header plus bas, note et boutons du hero en colonne, filtres sous le titre, film mis en avant en colonne, 2 affiches par ligne, boutons de Contact l'un sous l'autre, footer en colonne |
+| ≤ 900 px | menu plein écran ; un peu plus de 3 affiches visibles (la suivante dépasse) |
+| ≤ 760 px | téléphone : header plus bas, note et boutons du hero en colonne, filtres sous le titre, film mis en avant en colonne, un peu plus de 2 affiches visibles (1,75 sous 480 px), boutons de Contact l'un sous l'autre, footer en colonne |
 | ≤ 400 px | petit téléphone : marges de 20 px, les deux boutons du hero peuvent passer sur deux lignes |
 | hauteur ≤ 560 px, à l'horizontale | hero à la hauteur de l'écran, lightbox avec la légende à côté de la vidéo |
 
@@ -89,13 +89,24 @@ Vérifié de 280 px (petit téléphone) à 2560 px (grand écran), en hauteur et
 
 Les petites vignettes sont au **format affiche 817 × 1089** (≈ 3:4, comme sur les autres portfolios) : dépose des images à cette taille (ou un multiple, par exemple 1634 × 2178 pour les écrans haute densité) dans le champ `poster`. Réglage : `--poster-ratio` dans `styles.css` (section 5c). Le film mis en avant garde une vignette en **16:9** : son `poster` est donc une image 16:9 (1920 × 1080 par exemple).
 
-Un film mis en avant (vignette 16:9 à gauche ; à droite le nom, le type, une courte description et le bouton « Play the film »), puis les autres projets en petites affiches, 5 par ligne (3 sous 1080 px, 2 sous 760 px). Filtres en chips : All, DSP, Music, Other. Chaque vignette ouvre la lightbox : la vidéo au centre, et sa légende à droite (nom et type, puis Brief, Concept, Tools).
+Un film mis en avant (vignette 16:9 à gauche ; à droite le nom, le type, une courte description et le bouton « Play the film »), puis les autres projets en petites affiches, **sur une seule ligne** (5 visibles ; 6 au-delà de 1800 px, 4 sous 1080 px, un peu plus de 3 sous 900 px, de 2 sous 760 px, 1,75 sous 480 px). Filtres en chips : All, DSP, Music, Other. Chaque vignette ouvre la lightbox : la vidéo au centre, et sa légende à droite (nom et type, puis Brief, Concept, Tools).
+
+**Carrousel** : quand les projets ne tiennent plus sur la ligne (beaucoup de projets, ou écran étroit), elle devient un carrousel (`main.js`, section 2e) :
+- elle défile toute seule, lentement, en aller-retour, avec une pause à chaque bout ; le défilement commence un instant après l'arrivée sur la section ;
+- il s'arrête quand la souris est sur la ligne, au toucher, au clavier et pendant la lecture d'un film, puis reprend quelques secondes après ;
+- flèches ← → sous la ligne (une page d'affiches à la fois, toujours alignée sur une affiche ; la flèche s'estompe au bout) ;
+- glisser à la souris (avec un peu d'élan au lâcher ; un glissé n'ouvre pas le projet) ; au doigt, défilement natif ;
+- barre fine sous la ligne : elle suit le défilement, on peut la glisser ou cliquer dessus ;
+- mouvement réduit (réglage du système) : pas de défilement automatique.
+
+Réglages : objet `RAIL` dans `main.js` (vitesse, pauses) ; nombre d'affiches visibles : `--cols` dans `styles.css` (une valeur non entière laisse dépasser l'affiche suivante).
 
 Les projets sont décrits dans **`data/works.json`**, lu par `main.js` (section 2d), qui construit les cartes. Ils ne sont plus écrits dans `index.html`.
 - Pour les modifier : l'outil **orikawa-works-editor** (dossier voisin du site, `npm start`), ou le fichier à la main.
 - L'ordre du fichier est l'ordre d'affichage ; le projet `"featured": true` (un seul) est affiché en grand, en premier.
-- Champs : `id`, `title`, `year`, `category` (`dsp`, `music`, `other`), `format` (`16:9` ou `9:16`), `featured`, `isConcept` (ajoute « · Concept » au type), `summary` (le type, une ligne), `description` (texte du projet à la une), `brief`, `concept`, `tools` (liste), `video` (`mp4`, `webm` : adresse chez l'hébergeur ou chemin relatif), `poster` (l'image de la vignette : 817 × 1089, ou 16:9 pour le projet à la une ; elle n'est pas reprise dans la lightbox), `durationSeconds`, `externalUrl` (si rempli, la carte ouvre ce lien dans un nouvel onglet au lieu de la vidéo), `hiddenSections` (optionnel : sections masquées sur le site, parmi `description`, `brief`, `concept`, `tools` ; absent = tout est affiché), `draft` (optionnel : `true` = projet en préparation, ignoré par le site ; absent = publié).
+- Champs : `id`, `title`, `year`, `category` (`dsp`, `music`, `other`), `format` (`16:9` ou `9:16`), `featured`, `isConcept` (ajoute « · Concept » au type), `summary` (le type, une ligne), `description` (texte du projet à la une), `brief`, `concept`, `tools` (liste), `video` (`mp4`, `webm` : adresse chez l'hébergeur ou chemin relatif), `poster` (l'image de la vignette : 817 × 1089, ou 16:9 pour le projet à la une ; elle n'est pas reprise dans la lightbox), `durationSeconds`, `externalUrl` (lien **YouTube ou Vimeo** : la vidéo est lue dans la lightbox avec le lecteur intégré ; **autre lien** : il s'ouvre dans un nouvel onglet ; le champ `video.mp4` accepte aussi un lien YouTube ou Vimeo), `hiddenSections` (optionnel : sections masquées sur le site, parmi `description`, `brief`, `concept`, `tools` ; absent = tout est affiché), `draft` (optionnel : `true` = projet en préparation, ignoré par le site ; absent = publié).
 - Dans la lightbox, la vidéo est au centre et la légende à droite, en 16:9 comme en 9:16.
+- **YouTube / Vimeo** : liens reconnus : `youtube.com/watch?v=…`, `youtu.be/…`, `youtube.com/shorts/…` (affiché en vertical), `youtube.com/embed/…`, `vimeo.com/123456789` (et les liens non répertoriés `vimeo.com/123456789/abc…`). Le moment de départ `?t=…` est conservé. Lecteur YouTube sans cookies (youtube-nocookie.com), Vimeo sans suivi. Le bouton « See showreel » accepte aussi un lien YouTube ou Vimeo dans `data-video`. Pour qu'une vidéo YouTube se lise intégrée, l'intégration doit être autorisée dans ses réglages YouTube (c'est le cas par défaut).
 - Le site doit être servi par un serveur local (Live Server) pour lire le fichier ; en double-cliquant sur `index.html`, le navigateur bloque la lecture.
 
 Pour ajouter un filtre : un bouton `<button class="chip" type="button" data-filter="motcle" aria-pressed="false">Mot clé</button>` à côté des autres, et la catégorie dans le schéma de l'outil (`lib/schema.js`).

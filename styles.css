@@ -825,6 +825,16 @@ a { color: inherit; }
   object-fit: contain;
 }
 .lightbox__video[hidden] { display: none; }
+/* Lecteur YouTube / Vimeo intégré (créé par main.js à la place de la vidéo) */
+.lightbox__embed {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--night);
+}
 .lightbox__missing {
   position: absolute;
   inset: 0;
@@ -1017,25 +1027,125 @@ a { color: inherit; }
 .chip:focus-visible { border-radius: var(--radius-pill); }
 
 /* Vignettes au format affiche 817 × 1089 (≈ 3:4, comme sur les autres portfolios).
-   Liste : 5 colonnes. Le film mis en avant occupe une ligne entière (vignette 16:9 à gauche, infos à droite),
-   les autres projets sont de petites affiches, 5 par ligne (6 au-delà de 1800 px, 4 sous 1080 px,
-   3 sous 900 px, 2 sous 760 px : voir section 9). */
+   Le film mis en avant occupe sa propre ligne (vignette 16:9 à gauche, infos à droite).
+   Les autres projets sont de petites affiches sur UNE ligne, --cols par écran (5 ; 6 au-delà de 1800 px,
+   4 sous 1080 px, ~3 sous 900 px, ~2 sous 760 px : voir section 9 ; une valeur non entière laisse
+   dépasser l'affiche suivante, pour montrer qu'on peut faire défiler).
+   S'ils ne tiennent pas tous sur la ligne, elle devient un carrousel (main.js, section 2e) :
+   défilement automatique lent, flèches, glisser à la souris, barre de défilement fine. */
 .works {
   --poster-ratio: 817 / 1089;
+  --cols: 5;
+  --rail-gap: var(--space-6);
 }
-.works__list {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--space-12) var(--space-6);
-  margin: 0;
+.works__featured {
+  margin: 0 0 var(--space-12);
   padding: 0;
   list-style: none;
 }
+.works__featured:empty,
+.works__featured:not(:has(.work:not([hidden]))) { display: none; } /* vide, ou masqué par un filtre */
+.works__rail { position: relative; }
+.works__list {
+  display: flex;
+  gap: var(--rail-gap);
+  /* La ligne déborde jusqu'aux bords de l'écran (les affiches défilent d'un bord à l'autre),
+     tout en restant alignée sur la marge au repos. Marges intérieures : place pour l'anneau
+     de focus et pour l'apparition au scroll (les affiches montent de 24 px). */
+  margin: calc(var(--space-2) * -1) calc(var(--margin) * -1) 0;
+  padding: var(--space-2) var(--margin) var(--space-8);
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: var(--margin);
+  scrollbar-width: none; /* remplacée par la barre fine ci-dessous */
+  list-style: none;
+}
+.works__list::-webkit-scrollbar { display: none; }
+.works__list > .work {
+  flex: 0 0 calc((100% - (var(--cols) - 1) * var(--rail-gap)) / var(--cols));
+  min-width: 0;
+}
+.works__list > .works__empty { flex: 1 1 auto; }
+/* Pendant un glissé à la souris : pas de sélection de texte, les vignettes ne réagissent pas */
+.works__list.is-dragging { user-select: none; -webkit-user-select: none; }
+.works__list.is-dragging .work { pointer-events: none; }
 .work[hidden] { display: none; }
+
+/* Sous la ligne (seulement en carrousel) : la barre de défilement fine, puis les deux flèches */
+.works__controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: calc(var(--space-2) * -1);
+}
+.works__controls[hidden] { display: none; }
+.works__bar {
+  position: relative;
+  flex: 1;
+  height: 20px; /* zone cliquable ; le trait visible est fin */
+  margin-right: var(--space-3);
+  cursor: pointer;
+  touch-action: none;
+}
+.works__bar::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 2px;
+  background: rgb(19 21 34 / .1);
+}
+.works__thumb {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  height: 3px;
+  margin-top: -1.5px;
+  min-width: 32px;
+  border-radius: 3px;
+  background: rgb(19 21 34 / .45);
+  transition: height var(--t-fast) var(--ease-out), margin-top var(--t-fast) var(--ease-out), background-color var(--t-fast) var(--ease-out);
+}
+.works__bar:hover .works__thumb,
+.works__bar.is-dragging .works__thumb { height: 5px; margin-top: -2.5px; background: var(--night); }
+.works__arrow {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1.5px solid rgb(19 21 34 / .18);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--night);
+  cursor: pointer;
+  transition: border-color var(--t-base) var(--ease-out), background-color var(--t-base) var(--ease-out),
+              color var(--t-base) var(--ease-out), opacity var(--t-base) var(--ease-out);
+}
+.works__arrow svg {
+  width: 15px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.works__arrow:hover { border-color: var(--night); }
+.works__arrow:active { background: var(--night); color: var(--cream); }
+.works__arrow:focus-visible { border-radius: var(--radius-pill); }
+/* Au bout de la ligne : la flèche s'estompe (elle reste focalisable, pour ne pas perdre le focus clavier) */
+.works__arrow[aria-disabled="true"] { opacity: .3; cursor: default; }
+.works__arrow[aria-disabled="true"]:hover { border-color: rgb(19 21 34 / .18); }
+.works__arrow[aria-disabled="true"]:active { background: transparent; color: var(--night); }
 
 /* Film mis en avant : vignette en 16:9 (pas au format affiche), large, le texte à droite. */
 .work--featured {
-  grid-column: 1 / -1;
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
   gap: var(--space-12);
@@ -1496,20 +1606,21 @@ html.menu-open { overflow: hidden; }
      ≤ 1080 px      petit portable / tablette à l'horizontale : 4 affiches par ligne, bulles sur plusieurs lignes
      ≤ 960 px       tablette : About en une colonne, lightbox avec la légende sous la vidéo
      ≤ 900 px       le menu passe en plein écran (section 3b), 3 affiches par ligne
-     ≤ 760 px       téléphone : header plus bas, hero et en-têtes en colonne, 2 affiches par ligne
+     ≤ 760 px       téléphone : header plus bas, hero et en-têtes en colonne, ~2 affiches visibles
+     ≤ 480 px       ~1,75 affiche visible
      ≤ 400 px       petit téléphone
      écran bas      téléphone à l'horizontale (hauteur ≤ 560 px)
    Puis les écrans tactiles : survols neutralisés, zones de toucher de 44 px minimum. */
 @media (min-width: 1800px) {
-  .works__list { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .works { --cols: 6; }
 }
 
 @media (max-width: 1080px) {
   .skills { flex-wrap: wrap; }
-  .works__list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .works { --cols: 4; }
 }
 @media (max-width: 900px) {
-  .works__list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .works { --cols: 3.25; } /* l'affiche suivante dépasse un peu : on devine qu'on peut faire défiler */
 }
 
 @media (max-width: 960px) {
@@ -1565,7 +1676,7 @@ html.menu-open { overflow: hidden; }
   /* Works : le film mis en avant passe en colonne, les autres 2 par ligne */
   .work--featured { grid-template-columns: 1fr; gap: var(--space-6); padding-bottom: var(--space-8); }
   .work--featured .work__name { font-size: 2rem; }
-  .works__list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-8) var(--space-4); }
+  .works { --cols: 2.25; --rail-gap: var(--space-4); }
   .work__name { font-size: 1rem; }
   .work__meta { font-size: 1rem; }
 
@@ -1597,13 +1708,16 @@ html.menu-open { overflow: hidden; }
   .site-footer { flex-direction: column; align-items: flex-start; gap: var(--space-3); }
 }
 
+@media (max-width: 480px) {
+  .works { --cols: 1.75; --rail-gap: var(--space-3); } /* grand téléphone et moins : une affiche et les trois quarts de la suivante */
+}
+
 @media (max-width: 400px) {
   :root { --margin: 20px; }
   .menu-toggle { padding-left: var(--space-4); }
   .hero__cta { flex-wrap: wrap; }
   .hero { --foot-space: calc(var(--foot-bottom) + 210px); } /* les deux appels peuvent passer sur deux lignes */
   .hero:has(.hero__lede:empty) { --foot-space: calc(var(--foot-bottom) + 130px); }
-  .works__list { gap: var(--space-6) var(--space-3); }
 }
 
 /* Téléphone à l'horizontale : écran bas et large */
@@ -1680,6 +1794,8 @@ html.menu-open { overflow: hidden; }
   .work:has(.work__media:hover) .work__name::after { transform: scaleX(0); }
   .contact__mail:hover .contact__address { background-size: 100% 1px; }
   .lightbox__close:hover { border-color: rgb(255 247 221 / .35); }
+  .works__arrow:hover { border-color: rgb(19 21 34 / .18); }
+  .works__bar:hover .works__thumb { height: 3px; margin-top: -1.5px; background: rgb(19 21 34 / .45); }
   .bubble:focus .bubble__gif { opacity: 1; transform: translate(calc(-50% + var(--shift, 0px)), 0) scale(1); }
   .bubble:focus { background: var(--night); border-color: var(--night); color: var(--cream); outline: none; }
 }
@@ -1693,6 +1809,7 @@ html.menu-open { overflow: hidden; }
   .contact__mail { padding-block: var(--space-3); }
   .sound-toggle { height: 44px; }
   .lightbox__close { height: 44px; padding-left: var(--space-4); }
+  .works__arrow { width: 44px; height: 44px; }
   .lightbox__close kbd { display: none; } /* pas de touche Échap sur un écran tactile */
 }
 

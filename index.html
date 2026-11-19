@@ -108,7 +108,22 @@
         </div>
       </div>
 
-      <ul class="works__list" data-works-list aria-live="polite"></ul>
+      <!-- Projets lus dans data/works.json (main.js, section 2d) : le projet à la une, puis les autres
+           sur une ligne. Quand ils ne tiennent plus sur une ligne, elle devient un carrousel
+           (défilement automatique, flèches, glisser, barre de défilement : main.js, section 2e). -->
+      <ul class="works__featured" data-works-featured></ul>
+      <div class="works__rail" data-works-rail>
+        <ul class="works__list" data-works-list aria-label="Projects"></ul>
+        <div class="works__controls" data-rail-controls hidden>
+          <div class="works__bar" data-rail-bar data-cursor="button" aria-hidden="true"><span class="works__thumb" data-rail-thumb></span></div>
+          <button class="works__arrow" type="button" data-rail-prev aria-label="Previous projects">
+            <svg viewBox="0 0 16 14" aria-hidden="true" focusable="false"><path d="M15 7H1.5M7 1L1 7l6 6"/></svg>
+          </button>
+          <button class="works__arrow" type="button" data-rail-next aria-label="Next projects">
+            <svg viewBox="0 0 16 14" aria-hidden="true" focusable="false"><path d="M1 7h13.5M9 1l6 6-6 6"/></svg>
+          </button>
+        </div>
+      </div>
     </section>
 
     <!-- ABOUT -->

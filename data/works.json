@@ -3,18 +3,23 @@
   "works": [
     {
       "id": "soothe2",
-      "title": "soothe2",
+      "title": "Complexity, unfolded",
       "year": 2026,
-      "category": "dsp",
-      "format": "9:16",
+      "category": "other",
+      "format": "16:9",
       "featured": true,
-      "isConcept": true,
-      "summary": "Vertical product video",
-      "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer posuere erat a ante venenatis dapibus, posuere velit aliquet.",
-      "brief": "[1–2 lines]",
-      "concept": "[1–2 lines]",
+      "isConcept": false,
+      "summary": "About orikawa",
+      "description": "This video briefly showcases Orikawa Studio's expertise across directing, VFX, motion design, sound design, and more.",
+      "brief": "This video briefly showcases Orikawa Studio's expertise across directing, VFX, motion design, sound design, and more.",
+      "concept": "A short film bringing together most of the techniques mastered by the studio",
       "tools": [
-        "[1–2 lines]"
+        "After effects",
+        "Illustrator",
+        "Photoshop",
+        "Blender",
+        "Premier Pro",
+        "Fl studio"
       ],
       "video": {
         "mp4": null,
@@ -22,28 +27,119 @@
       },
       "poster": null,
       "durationSeconds": null,
-      "externalUrl": null
+      "externalUrl": null,
+      "draft": true
     },
     {
-      "id": "orion-laurentin-showreel",
-      "title": "orion laurentin showreel",
+      "id": "orion-laurentin-grandeur",
+      "title": "orion laurentin - showreel",
       "year": 2026,
       "category": "music",
       "format": "16:9",
-      "featured": false,
+      "featured": true,
       "isConcept": false,
-      "summary": "test about test testant",
-      "description": "",
-      "brief": "",
-      "concept": "",
-      "tools": [],
+      "summary": "Artist Showcase",
+      "description": "A showcase highlighting the various projects and musical range of orion laurentin. the music project of orikawa founder Laurentin Rivière.",
+      "brief": "A showcase highlighting the various projects and musical range of orion laurentin. the music project of orikawa founder Laurentin Rivière.",
+      "concept": "The film blends intricate editing, bespoke sound design, and subtle storytelling.",
+      "tools": [
+        "After effects",
+        "Fl studio",
+        "Premier Pro",
+        "Color Grading",
+        "Photoshop"
+      ],
       "video": {
         "mp4": null,
         "webm": null
       },
-      "poster": null,
+      "poster": "assets/affiches/Featured-grandeur.png",
       "durationSeconds": null,
-      "externalUrl": null
+      "externalUrl": "https://www.youtube.com/watch?v=woaOfwGPuIE"
+    },
+    {
+      "id": "cinematic-studio-strings-cinematic-advertising",
+      "title": "Cinematic Studio Strings",
+      "year": 2026,
+      "category": "dsp",
+      "format": "16:9",
+      "featured": false,
+      "isConcept": true,
+      "summary": "Cinematic Advertising",
+      "description": "",
+      "brief": "Showcase video for the CSS library, featuring an original track composed entirely with the product's instruments.",
+      "concept": "CSS library showcase, with music produced solely using the library's instruments. Blending landscapes and VFX styled after the plugin's UI.",
+      "tools": [
+        "After effects",
+        "Illustrator",
+        "Premier Pro",
+        "Color Grading"
+      ],
+      "video": {
+        "mp4": null,
+        "webm": null
+      },
+      "poster": "assets/affiches/Affiche ads css.png",
+      "durationSeconds": null,
+      "externalUrl": null,
+      "hiddenSections": [
+        "description"
+      ]
+    },
+    {
+      "id": "novum-short-advertising",
+      "title": "Novum",
+      "year": 2026,
+      "category": "dsp",
+      "format": "16:9",
+      "featured": false,
+      "isConcept": true,
+      "summary": "- Short Advertising",
+      "description": "",
+      "brief": "A video showcasing the spectral decomposition feature of Novum by Dawesome",
+      "concept": "Built around the Timbre Flower, with bespoke UI animations moving in sync with the music.",
+      "tools": [
+        "After effects",
+        "Figma",
+        "Fl studio"
+      ],
+      "video": {
+        "mp4": null,
+        "webm": null
+      },
+      "poster": "assets/affiches/Affiche_AD_Novum.png",
+      "durationSeconds": null,
+      "externalUrl": null,
+      "hiddenSections": [
+        "description"
+      ]
+    },
+    {
+      "id": "orion-laurentin-showreel",
+      "title": "Soothe2",
+      "year": 2026,
+      "category": "dsp",
+      "format": "16:9",
+      "featured": false,
+      "isConcept": true,
+      "summary": "motion design + music",
+      "description": "A short showcase video for the soothe2 plugin developed by oeksound",
+      "brief": "",
+      "concept": "Dynamic motion design, custom UI recreation, and bespoke animation paired with music designed to showcase the plugin's key features",
+      "tools": [
+        "After Effects",
+        "Figma"
+      ],
+      "video": {
+        "mp4": null,
+        "webm": null
+      },
+      "poster": "assets/affiches/soothe2-ads.png",
+      "durationSeconds": 0.1,
+      "externalUrl": null,
+      "hiddenSections": [
+        "brief"
+      ]
     }
   ]
 }

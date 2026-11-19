@@ -1,9 +1,9 @@
 /* ==========================================================================
    orikawa laurentin · styles.css
-   1. Variables  2. Base  3. Header et logo  4. Vague et boutons  4b. Vagues décoratives  5. Hero
-   5b. Lightbox (showreel et projets)  5c. Works  5d. About  5e. Contact  7. Footer  8. Apparition au scroll
-   8b. Grain de papier  8c. Curseur
-   9. Écrans étroits  10. Mouvement réduit
+   1. Variables  2. Base  3. Header et logo  3b. Menu (tablette et téléphone)  4. Vague et boutons
+   4b. Vagues décoratives  5. Hero  5b. Lightbox (showreel et projets)  5c. Works  5d. About  5e. Contact
+   7. Footer  8. Apparition au scroll  8b. Menu ouvert  8c. Curseur
+   9. Tailles d'écran (et écrans tactiles)  10. Mouvement réduit
    ========================================================================== */
 
 /* 1. VARIABLES ------------------------------------------------------------ */
@@ -120,19 +120,28 @@ a { color: inherit; }
   justify-content: space-between;
   padding-inline: var(--margin);
   color: var(--night);
-  transition: color var(--t-slow) var(--ease-in-out),
-              background-color var(--t-base) var(--ease-out),
-              box-shadow var(--t-base) var(--ease-out);
+  transition: color var(--t-slow) var(--ease-in-out);
+}
+/* Le fond du header est porté par ce calque : un flou (backdrop-filter) posé sur le header lui-même
+   enfermerait le menu plein écran du téléphone dans la hauteur du header. */
+.site-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transition: background-color var(--t-base) var(--ease-out),
+              box-shadow var(--t-base) var(--ease-out),
+              opacity var(--t-base) var(--ease-out);
 }
 
 /* Dès que la page défile : fond crème (raccord avec la page) pour rester lisible
    par-dessus le titre. Le filet n'apparaît qu'une fois le hero passé. */
-.site-header.is-scrolled {
+.site-header.is-scrolled::before {
   background: rgb(255 247 221 / .92);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
 }
-.site-header.is-solid {
+.site-header.is-solid::before {
   background: var(--cream);
   box-shadow: 0 1px 0 rgb(19 21 34 / .12);
 }
@@ -143,12 +152,14 @@ a { color: inherit; }
   --focus: var(--mint);
   text-shadow: 0 1px 24px rgb(19 21 34 / .45);
 }
-.site-header.is-on-dark.is-scrolled { background: rgb(19 21 34 / .55); }
+.site-header.is-on-dark.is-scrolled::before { background: rgb(19 21 34 / .55); }
 
 /* Sur une section foncée (Contact, footer) : le header passe en nuit */
 .site-header.is-dark-section {
   color: var(--cream);
   --focus: var(--mint);
+}
+.site-header.is-dark-section::before {
   background: rgb(19 21 34 / .9);
   box-shadow: 0 1px 0 rgb(255 247 221 / .08);
 }
@@ -278,6 +289,138 @@ a { color: inherit; }
 @keyframes eq {
   from { transform: scaleY(1); }
   to   { transform: scaleY(.35); }
+}
+/* En attente : le navigateur n'autorise le son qu'après un premier clic du visiteur.
+   Les traits respirent lentement, à faible amplitude, puis s'animent pleinement au premier clic. */
+.sound-toggle.is-pending[aria-pressed="true"] path {
+  animation: eq-wait 2.2s var(--ease-in-out) infinite alternate;
+}
+.sound-toggle.is-pending[aria-pressed="true"] .sound-toggle__w2 { animation-delay: -.7s; }
+.sound-toggle.is-pending[aria-pressed="true"] .sound-toggle__w3 { animation-delay: -1.4s; }
+@keyframes eq-wait {
+  from { transform: scaleY(.15); }
+  to   { transform: scaleY(.45); }
+}
+
+/* 3b. MENU (TABLETTE ET TÉLÉPHONE) ------------------------------------------ */
+/* Sous 900 px, la navigation du header devient un panneau plein écran, sur fond nuit :
+   les trois liens en grand, puis le bouton des sons et « Start a project » en bas.
+   Il s'ouvre avec le bouton « Menu » (pastille, comme le bouton Close de la lightbox),
+   et se ferme avec ce même bouton (« Close »), Échap, ou en choisissant un lien. */
+.menu-toggle { display: none; }
+
+@media (max-width: 900px) {
+  .logo,
+  .menu-toggle { position: relative; z-index: 2; } /* au-dessus du panneau */
+
+  .menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    height: 44px;
+    padding: 0 var(--space-4) 0 var(--space-6);
+    border: 1.5px solid currentColor;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: inherit;
+    font: 700 .875rem/1 var(--font-title);
+    letter-spacing: .01em;
+    cursor: pointer;
+    transition: border-color var(--t-base) var(--ease-out);
+  }
+  .menu-toggle:focus-visible { border-radius: var(--radius-pill); outline-offset: 3px; }
+  /* Deux traits qui se croisent à l'ouverture */
+  .menu-toggle__icon {
+    position: relative;
+    width: 16px;
+    height: 10px;
+  }
+  .menu-toggle__icon span {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 1.8px;
+    border-radius: 2px;
+    background: currentColor;
+    transition: transform var(--t-base) var(--ease-in-out), top var(--t-base) var(--ease-in-out);
+  }
+  .menu-toggle__icon span:first-child { top: 0; }
+  .menu-toggle__icon span:last-child { top: calc(100% - 1.8px); }
+  .is-menu-open .menu-toggle__icon span { top: calc(50% - .9px); }
+  .is-menu-open .menu-toggle__icon span:first-child { transform: rotate(45deg); }
+  .is-menu-open .menu-toggle__icon span:last-child { transform: rotate(-45deg); }
+
+  /* Le panneau */
+  .nav {
+    --focus: var(--mint);
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: calc(var(--header-h) + var(--space-8)) var(--margin) calc(var(--space-8) + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--night);
+    color: var(--cream);
+    text-shadow: none;
+    visibility: hidden;
+    clip-path: inset(0 0 100% 0);
+    transition: clip-path var(--t-slow) var(--ease-in-out), visibility 0s linear var(--t-slow);
+  }
+  .is-menu-open .nav {
+    visibility: visible;
+    clip-path: inset(0);
+    transition: clip-path var(--t-slow) var(--ease-in-out), visibility 0s;
+  }
+  /* Menu ouvert : le header passe en clair sur le panneau, son fond s'efface */
+  .site-header.is-menu-open { color: var(--cream); --focus: var(--mint); text-shadow: none; }
+  .site-header.is-menu-open::before { opacity: 0; }
+
+  /* Les liens, en grand, séparés par un filet. Ils montent l'un après l'autre à l'ouverture. */
+  .nav a:not(.btn) {
+    display: block;
+    padding: var(--space-4) 0;
+    border-bottom: 1px solid rgb(255 247 221 / .12);
+    font: 800 clamp(2.25rem, 10vw, 3.5rem)/1.05 var(--font-title);
+    letter-spacing: -.03em;
+  }
+  .nav a:not(.btn)::after { display: none; }
+  .nav a.is-current:not(.btn) { color: var(--mint); }
+  .nav > * {
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity var(--t-base) var(--ease-out), transform var(--t-base) var(--ease-out);
+  }
+  .is-menu-open .nav > * {
+    opacity: 1;
+    transform: none;
+    transition: opacity var(--t-slow) var(--ease-out), transform var(--t-slow) var(--ease-out);
+  }
+  .is-menu-open .nav > :nth-child(1) { transition-delay: 120ms; }
+  .is-menu-open .nav > :nth-child(2) { transition-delay: 180ms; }
+  .is-menu-open .nav > :nth-child(3) { transition-delay: 240ms; }
+  .is-menu-open .nav > :nth-child(4) { transition-delay: 300ms; }
+  .is-menu-open .nav > :nth-child(5) { transition-delay: 360ms; }
+
+  /* En bas : le bouton des sons, puis « Start a project » en pleine largeur.
+     La marge automatique pousse ce duo en bas ; le dernier lien garde un écart minimum au-dessus. */
+  .nav a:not(.btn):nth-child(3) { margin-bottom: var(--space-12); }
+  .nav .sound-toggle {
+    align-self: flex-start;
+    height: 48px;
+    margin: auto 0 var(--space-4) calc(var(--space-3) * -1);
+  }
+  .nav .sound-toggle:hover { background: rgb(255 247 221 / .12); }
+  .nav .sound-toggle__w2 { stroke: rgb(255 247 221 / .45); }
+  .nav .sound-toggle:not([aria-pressed="true"]) .sound-toggle__w3 { stroke: rgb(255 247 221 / .45); }
+  .nav .btn {
+    --wave-1: var(--cream);
+    padding-block: 16px;
+    font-size: 1rem;
+  }
 }
 
 /* 4. VAGUE ET BOUTONS ----------------------------------------------------- */
@@ -505,11 +648,14 @@ a { color: inherit; }
   white-space: nowrap;
   transition: opacity var(--t-base) var(--ease-out), transform var(--t-base) var(--ease-out);
 }
+/* Note laissée vide dans index.html : elle ne prend aucune place */
+.hero__lede:empty { display: none; }
 .hero__cta {
   display: flex;
   align-items: center;
   gap: var(--space-8);
   flex: none;
+  margin-left: auto; /* reste à droite, même sans la note */
 }
 .hero__play { position: relative; }
 
@@ -617,14 +763,17 @@ a { color: inherit; }
   position: fixed;
   inset: 0;
   z-index: 50;
-  display: grid;
-  place-items: center;
+  /* Centré (marge automatique du panneau), et défilable si le contenu dépasse la hauteur de l'écran
+     (téléphone à l'horizontale, longue légende) : le haut n'est jamais coupé. */
+  display: flex;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: calc(var(--header-h) - 8px) var(--margin) var(--space-8);
   color: var(--cream);
 }
 .lightbox[hidden] { display: none; }
 .lightbox__backdrop {
-  position: absolute;
+  position: fixed;
   inset: 0;
   background: rgb(19 21 34 / .92);
   -webkit-backdrop-filter: blur(18px);
@@ -634,11 +783,26 @@ a { color: inherit; }
 }
 .lightbox__panel {
   position: relative;
+  margin: auto;
   display: grid;
   grid-template-columns: var(--side) auto var(--side);
   align-items: end;
   gap: var(--gap);
+  /* Sortie facile : le panneau laisse passer les clics. Seuls la vidéo et les lignes de texte
+     les retiennent ; un clic n'importe où ailleurs (marges, colonne vide, espace entre les blocs)
+     tombe sur le fond et ferme la lightbox (et le curseur y prend la forme de croix). */
+  pointer-events: none;
 }
+.lightbox__frame,
+.lightbox__title,
+.lightbox__meta,
+.lightbox__facts dt,
+.lightbox__facts dd { pointer-events: auto; }
+/* Les lignes de texte s'arrêtent à la fin de leurs mots : à côté, on est déjà « en dehors » */
+.lightbox__title,
+.lightbox__meta,
+.lightbox__facts dt,
+.lightbox__facts dd { width: fit-content; max-width: 100%; }
 .lightbox__frame {
   position: relative;
   grid-column: 2;
@@ -724,7 +888,8 @@ a { color: inherit; }
 }
 
 .lightbox__close {
-  position: absolute;
+  position: fixed;
+  z-index: 2;
   top: calc((var(--header-h) - 40px) / 2);
   right: var(--margin);
   display: inline-flex;
@@ -851,11 +1016,16 @@ a { color: inherit; }
 }
 .chip:focus-visible { border-radius: var(--radius-pill); }
 
-/* Liste : 4 colonnes. Le film mis en avant occupe une ligne entière (vignette à gauche, infos à droite),
-   les autres projets sont de petites vignettes, 4 par ligne. */
+/* Vignettes au format affiche 817 × 1089 (≈ 3:4, comme sur les autres portfolios).
+   Liste : 5 colonnes. Le film mis en avant occupe une ligne entière (vignette 16:9 à gauche, infos à droite),
+   les autres projets sont de petites affiches, 5 par ligne (6 au-delà de 1800 px, 4 sous 1080 px,
+   3 sous 900 px, 2 sous 760 px : voir section 9). */
+.works {
+  --poster-ratio: 817 / 1089;
+}
 .works__list {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--space-12) var(--space-6);
   margin: 0;
   padding: 0;
@@ -863,6 +1033,7 @@ a { color: inherit; }
 }
 .work[hidden] { display: none; }
 
+/* Film mis en avant : vignette en 16:9 (pas au format affiche), large, le texte à droite. */
 .work--featured {
   grid-column: 1 / -1;
   display: grid;
@@ -878,7 +1049,7 @@ a { color: inherit; }
   position: relative;
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: var(--poster-ratio);
   padding: 0;
   border: 0;
   border-radius: var(--radius-s);
@@ -886,7 +1057,7 @@ a { color: inherit; }
   background: var(--night);
   isolation: isolate;
 }
-.work--featured .work__media { border-radius: var(--radius-m); }
+.work--featured .work__media { aspect-ratio: 16 / 9; border-radius: var(--radius-m); }
 .work__media:focus-visible { outline-offset: 4px; border-radius: var(--radius-s); }
 /* Image du projet : --poster: url(...) sur la vignette. En attendant, un dégradé aux couleurs de la marque. */
 .work__poster {
@@ -1001,6 +1172,9 @@ a { color: inherit; }
 .about {
   --fade: 280px; /* hauteur du passage vers la nuit, en bas de la section */
   position: relative;
+  /* Filet de sécurité : rien (GIF des bulles) ne peut élargir la page sur les côtés */
+  overflow-x: hidden;
+  overflow-x: clip;
   padding: var(--space-16) var(--margin) calc(var(--fade) + var(--space-8));
   background: linear-gradient(to bottom, var(--cream) 0, var(--sand) 320px, var(--sand) calc(100% - var(--fade)), var(--blue) calc(100% - var(--fade) / 2.6), var(--night) 100%);
   background: linear-gradient(in oklab to bottom, var(--cream) 0, var(--sand) 320px, var(--sand) calc(100% - var(--fade)), var(--blue) calc(100% - var(--fade) / 2.6), var(--night) 100%);
@@ -1116,14 +1290,15 @@ a { color: inherit; }
   box-shadow: 0 16px 40px rgb(19 21 34 / .25);
   opacity: 0;
   pointer-events: none;
-  transform: translate(-50%, 8px) scale(.92);
+  /* --shift : décalage posé par main.js pour que le GIF ne sorte pas de l'écran (bulle près d'un bord) */
+  transform: translate(calc(-50% + var(--shift, 0px)), 8px) scale(.92);
   transform-origin: 50% 100%;
   transition: opacity var(--t-base) var(--ease-out), transform var(--t-base) var(--ease-out);
 }
 .bubble:hover .bubble__gif,
 .bubble:focus-visible .bubble__gif {
   opacity: 1;
-  transform: translate(-50%, 0) scale(1);
+  transform: translate(calc(-50% + var(--shift, 0px)), 0) scale(1);
 }
 
 /* 5e. CONTACT ------------------------------------------------------------- */
@@ -1255,19 +1430,9 @@ a { color: inherit; }
 }
 .js .reveal.is-in { opacity: 1; transform: none; }
 
-/* 8b. GRAIN DE PAPIER ----------------------------------------------------- */
-/* Une seule couche fixe, générée une fois par main.js (canvas, sans motif répété).
-   Placée au-dessus du header, sous la lightbox. Elle s'efface quand la vidéo passe en plein fond. */
-.grain {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 30;
-  pointer-events: none;
-  transition: opacity var(--t-slow) var(--ease-in-out);
-}
-.hero-revealed .grain,
-.in-dark-section .grain { opacity: 0; }
+/* 8b. MENU OUVERT ---------------------------------------------------------- */
+/* Menu plein écran ouvert (téléphone) : la page derrière ne défile plus */
+html.menu-open { overflow: hidden; }
 
 /* 8c. CURSEUR ------------------------------------------------------------- */
 /* Construit sur assets/cursor.svg (un pic de la vague du logo). Dessiné et animé par main.js :
@@ -1325,18 +1490,37 @@ a { color: inherit; }
   stroke-opacity: .85;
 }
 
-/* 9. ÉCRANS ÉTROITS (provisoire : la version téléphone viendra après) ------ */
+/* 9. TAILLES D'ÉCRAN ------------------------------------------------------ */
+/* Du plus large au plus étroit :
+     ≥ 1800 px      très grands écrans : 6 affiches par ligne
+     ≤ 1080 px      petit portable / tablette à l'horizontale : 4 affiches par ligne, bulles sur plusieurs lignes
+     ≤ 960 px       tablette : About en une colonne, lightbox avec la légende sous la vidéo
+     ≤ 900 px       le menu passe en plein écran (section 3b), 3 affiches par ligne
+     ≤ 760 px       téléphone : header plus bas, hero et en-têtes en colonne, 2 affiches par ligne
+     ≤ 400 px       petit téléphone
+     écran bas      téléphone à l'horizontale (hauteur ≤ 560 px)
+   Puis les écrans tactiles : survols neutralisés, zones de toucher de 44 px minimum. */
+@media (min-width: 1800px) {
+  .works__list { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
 @media (max-width: 1080px) {
   .skills { flex-wrap: wrap; }
-  .works__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .works__list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+@media (max-width: 900px) {
+  .works__list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
 @media (max-width: 960px) {
-  .hero__lede { white-space: normal; max-width: 30ch; }
+  .hero__lede { white-space: normal; max-width: 36ch; text-wrap: balance; }
   .about__body { grid-template-columns: 1fr; gap: var(--space-12); }
   .about__photo { width: min(100%, 420px); margin-inline: auto; }
-  .about__text { max-width: none; }
-  .work--featured { grid-template-columns: 1fr; gap: var(--space-6); }
-  /* Plus la place pour une colonne de chaque côté : la légende passe sous la vidéo */
+  .about__text { max-width: 40rem; margin-inline: auto; }
+  /* Film mis en avant : la vignette 16:9 et ses infos restent côte à côte, plus serrées */
+  .work--featured { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--space-8); }
+  .work__desc { margin: var(--space-4) 0 var(--space-6); font-size: 1.0625rem; }
+  /* Lightbox : plus la place pour une colonne de chaque côté, la légende passe sous la vidéo */
   .lightbox { --cap-h: 210px; }
   .lightbox__panel { grid-template-columns: auto; justify-items: center; gap: var(--space-6); }
   .lightbox__frame,
@@ -1355,22 +1539,161 @@ a { color: inherit; }
   .lightbox.is-vertical .lightbox__caption { grid-column: 2; width: auto; transform: translateX(12px); }
   .lightbox.is-vertical .lightbox__facts { grid-template-columns: 1fr; }
 }
+
+/* Header plus bas : téléphone, et téléphone à l'horizontale */
+@media (max-width: 760px), (max-height: 560px) and (orientation: landscape) {
+  :root { --header-h: 68px; }
+  .logo__svg { height: 36px; }
+}
+
 @media (max-width: 760px) {
-  .lightbox__facts { grid-template-columns: 1fr; }
-  /* Téléphone : la légende passe sous la vidéo verticale */
-  .lightbox.is-vertical .lightbox__panel { grid-template-columns: auto; justify-items: center; gap: var(--space-6); }
-  .lightbox.is-vertical .lightbox__frame { height: 62svh; }
-  .lightbox.is-vertical .lightbox__caption { grid-column: 1; width: 100%; max-width: 22rem; transform: translateY(12px); }
-  .nav a:not(.btn) { display: none; }
-  .section-head { grid-template-columns: 1fr; }
-  .contact { padding-bottom: 200px; }
-  .works__filters { grid-column: 1; grid-row: auto; justify-content: flex-start; }
-  .works__list { gap: var(--space-8) var(--space-4); }
-  .hero { --foot-space: calc(var(--foot-bottom) + 110px); }
+  :root { --note-size: 1.125rem; --script-size: 1.75rem; }
+
+  /* Hero : la note puis les deux appels, en colonne, en bas */
+  .hero { --foot-space: calc(var(--foot-bottom) + 150px); }
   .hero__foot { flex-direction: column; align-items: flex-start; gap: var(--space-6); }
-  .hero__lede { white-space: normal; }
+  .hero__lede { white-space: normal; max-width: 34ch; }
+  .hero__cta { width: 100%; justify-content: space-between; gap: var(--space-4); }
   .hero__hint { display: none; }
-  .site-footer { flex-direction: column; align-items: flex-start; }
+  .hero:has(.hero__lede:empty) { --foot-space: calc(var(--foot-bottom) + 72px); } /* sans note : les deux appels seuls */
+
+  /* En-têtes de section : titre, note, puis les filtres dessous (ils défilent si la place manque) */
+  .works { padding-block: var(--space-16) var(--space-12); }
+  .section-head { grid-template-columns: 1fr; margin-bottom: var(--space-8); }
+  .works__filters { grid-column: 1; grid-row: auto; justify-content: flex-start; margin-top: var(--space-2); }
+
+  /* Works : le film mis en avant passe en colonne, les autres 2 par ligne */
+  .work--featured { grid-template-columns: 1fr; gap: var(--space-6); padding-bottom: var(--space-8); }
+  .work--featured .work__name { font-size: 2rem; }
+  .works__list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-8) var(--space-4); }
+  .work__name { font-size: 1rem; }
+  .work__meta { font-size: 1rem; }
+
+  /* About */
+  .about { --fade: 220px; padding-top: var(--space-12); }
+  .about > .divider { margin-bottom: var(--space-12); }
+  .about__body { gap: var(--space-8); }
+  .about__photo { width: min(100%, 360px); }
+  .about__text p { font-size: 1.125rem; }
+  .skills { gap: var(--space-2); }
+  .bubble { padding: 12px 16px; font-size: .9375rem; }
+  .bubble__gif { width: 168px; }
+
+  /* Contact */
+  .contact { padding: var(--space-24) var(--margin) 200px; }
+  .contact__title { font-size: clamp(2.5rem, 12.5vw, 4.5rem); }
+  .contact__note { margin-top: var(--space-6); font-size: 1.125rem; }
+  .contact__actions { flex-direction: column; gap: var(--space-6); margin-top: var(--space-8); }
+
+  /* Lightbox : la légende passe aussi sous la vidéo verticale */
+  .lightbox__facts { grid-template-columns: 1fr; }
+  .lightbox__title { font-size: 1.5rem; }
+  .lightbox.is-vertical .lightbox__panel { grid-template-columns: auto; justify-items: center; gap: var(--space-6); }
+  .lightbox.is-vertical .lightbox__frame { height: min(62svh, (100vw - 2 * var(--margin)) * 16 / 9); }
+  .lightbox.is-vertical .lightbox__caption { grid-column: 1; width: 100%; max-width: 22rem; transform: translateY(12px); }
+  .lightbox.is-vertical .lightbox__title { font-size: 1.5rem; }
+
+  /* Footer : une colonne */
+  .site-footer { flex-direction: column; align-items: flex-start; gap: var(--space-3); }
+}
+
+@media (max-width: 400px) {
+  :root { --margin: 20px; }
+  .menu-toggle { padding-left: var(--space-4); }
+  .hero__cta { flex-wrap: wrap; }
+  .hero { --foot-space: calc(var(--foot-bottom) + 210px); } /* les deux appels peuvent passer sur deux lignes */
+  .hero:has(.hero__lede:empty) { --foot-space: calc(var(--foot-bottom) + 130px); }
+  .works__list { gap: var(--space-6) var(--space-3); }
+}
+
+/* Téléphone à l'horizontale : écran bas et large */
+@media (max-height: 560px) and (orientation: landscape) {
+  /* Hero à la hauteur de l'écran (et non plus 560 px minimum) ; note plus large, sur deux lignes */
+  .hero { min-height: 0; --foot-space: calc(var(--foot-bottom) + 72px); }
+  .hero__foot { flex-direction: row; align-items: center; }
+  .hero__lede { max-width: 42ch; }
+  .hero__cta { width: auto; }
+  .contact { min-height: 0; padding-block: var(--space-16) 200px; }
+  /* Lightbox : la légende revient à côté de la vidéo, qui prend toute la hauteur */
+  .lightbox { --side: clamp(10rem, 28vw, 16rem); --gap: var(--space-6); }
+  .lightbox__panel,
+  .lightbox.is-vertical .lightbox__panel {
+    grid-template-columns: auto var(--side);
+    justify-content: center;
+    justify-items: start;
+    align-items: center;
+    gap: var(--gap);
+  }
+  .lightbox__frame {
+    width: min(calc(100vw - 2 * var(--margin) - var(--side) - var(--gap)), var(--avail-h) * 16 / 9);
+  }
+  .lightbox.is-vertical .lightbox__frame { width: auto; height: var(--avail-h); }
+  .lightbox__caption,
+  .lightbox.is-vertical .lightbox__caption {
+    grid-column: 2;
+    align-self: center;
+    width: auto;
+    max-width: none;
+    padding-bottom: 0;
+    transform: translateX(12px);
+  }
+  .lightbox__facts,
+  .lightbox.is-vertical .lightbox__facts { grid-template-columns: 1fr; }
+  .lightbox__title,
+  .lightbox.is-vertical .lightbox__title { font-size: 1.375rem; }
+}
+
+/* Menu plein écran sur un écran bas (téléphone à l'horizontale) : liens plus petits,
+   le bouton des sons et « Start a project » côte à côte, pour que tout tienne sans défiler */
+@media (max-width: 900px) and (max-height: 560px) and (orientation: landscape) {
+  .nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    align-items: center;
+    column-gap: var(--space-8);
+    padding-top: calc(var(--header-h) + var(--space-2));
+  }
+  .nav a:not(.btn) { flex: 0 0 100%; padding: var(--space-2) 0; font-size: 1.75rem; }
+  .nav a:not(.btn):nth-child(3) { margin-bottom: var(--space-6); }
+  .nav .sound-toggle { margin: 0 0 0 calc(var(--space-3) * -1); }
+  .nav .btn { padding: 13px 28px; }
+}
+
+/* Écrans tactiles : pas de survol. Un toucher laisse l'élément « survolé » jusqu'au toucher suivant :
+   on neutralise donc les effets de survol (pastille agrandie, vague, zoom des vignettes…),
+   et on garde un léger retour au toucher (:active). Les bulles d'About montrent leur GIF au toucher. */
+@media (hover: none) {
+  .btn:hover::before { inset: 0; }
+  .btn:hover .wave path { stroke-dashoffset: 1; }
+  .btn:active::before { inset: -2px -3px; transition-delay: 0s; }
+  .nav a:not(.btn):hover::after { transform: scaleX(0); }
+  .nav a.is-current:not(.btn):hover::after { transform: scaleX(1); opacity: .45; }
+  .sound-toggle:hover,
+  .nav .sound-toggle:hover { background: transparent; }
+  .hero__works:hover .hero__works-label::after { transform: scaleX(0); }
+  .hero__works:hover .hero__arrow { animation-play-state: running; translate: none; }
+  .hero__works:hover .hero__arrow-echo { transform: none; }
+  .chip:hover:not(.is-active) { border-color: rgb(19 21 34 / .18); }
+  .work__media:hover .work__poster { transform: none; filter: none; }
+  .work__media:active .work__poster { transform: scale(1.02); }
+  .work:has(.work__media:hover) .work__name::after { transform: scaleX(0); }
+  .contact__mail:hover .contact__address { background-size: 100% 1px; }
+  .lightbox__close:hover { border-color: rgb(255 247 221 / .35); }
+  .bubble:focus .bubble__gif { opacity: 1; transform: translate(calc(-50% + var(--shift, 0px)), 0) scale(1); }
+  .bubble:focus { background: var(--night); border-color: var(--night); color: var(--cream); outline: none; }
+}
+
+/* Doigt (pointeur peu précis) : zones de toucher de 44 px minimum, sans surbrillance grise */
+@media (pointer: coarse) {
+  a, button, .bubble { -webkit-tap-highlight-color: transparent; }
+  .btn { padding: 15px 24px; }
+  .chip { padding: 13px 18px; }
+  .hero__works { padding-block: var(--space-3); }
+  .contact__mail { padding-block: var(--space-3); }
+  .sound-toggle { height: 44px; }
+  .lightbox__close { height: 44px; padding-left: var(--space-4); }
+  .lightbox__close kbd { display: none; } /* pas de touche Échap sur un écran tactile */
 }
 
 /* 10. MOUVEMENT RÉDUIT ---------------------------------------------------- */

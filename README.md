@@ -1,6 +1,6 @@
 # orikawa laurentin — site
 
-Toutes les sections sont en place : hero, Works, About, Contact, lightbox. Il reste à remplacer les contenus provisoires (voir « À faire de ton côté ») et à soigner la version téléphone.
+Toutes les sections sont en place : hero, Works, About, Contact, lightbox, et le site s'adapte à toutes les tailles d'écran (voir « Tailles d'écran »). Il reste à remplacer les contenus provisoires (voir « À faire de ton côté »).
 
 ## Ouvrir le projet dans VS Code
 
@@ -12,7 +12,7 @@ Toutes les sections sont en place : hero, Works, About, Contact, lightbox. Il re
 
 - `index.html` : la structure. Chaque section commence par un commentaire qui explique comment la remplir.
 - `styles.css` : les variables en haut (couleurs, polices, espacements, durées) puis le style de chaque partie.
-- `main.js` : la vague des boutons, le titre qui remplit la largeur, la bascule du hero, la lightbox, les filtres de Works, le header (section en cours), l'apparition au scroll, le grain de papier, le curseur, la section Contact (e-mail, grande vague), les sons.
+- `main.js` : la vague des boutons, le titre qui remplit la largeur, la bascule du hero, la lightbox, les filtres de Works, le header (section en cours), l'apparition au scroll, le menu du téléphone, le curseur, la section Contact (e-mail, grande vague), les sons.
 - `assets/` : tes vidéos et images (voir `assets/LISEZ-MOI.txt`).
 
 ## À faire de ton côté
@@ -23,7 +23,7 @@ Toutes les sections sont en place : hero, Works, About, Contact, lightbox. Il re
 4. **Filtres de Works** : « All », « DSP », « Music » et « Other ». Range chaque projet dans sa ou ses catégories avec `data-type` (voir la section Works ci-dessous).
 5. **About** : la note sous le titre, l'accroche, le lorem ipsum et la liste des compétences sont à réécrire. Ajoute la photo du studio (`--photo`) et un GIF par bulle (`--gif`).
 6. **Contact** : remplace `hello@example.com` (3 endroits dans la section : `href`, `data-copy` et le texte affiché). Les liens Instagram et WhatsApp seront ajoutés plus tard.
-7. **Sons** : les fichiers sont en place ; la liste à jour (sons branchés et sons retirés) est dans `assets/sounds/LISTE-DES-SONS.md`.
+7. **Sons** : les fichiers sont en place dans `assets/sounds/` ; la liste des sons branchés est l'objet `SOUNDS` en haut de `main.js`.
 8. **Vague des boutons** : modifie `ZIGZAG` dans `main.js` ou remplace `makeWave()` par la vague exportée de Figma.
 
 ## Direction artistique (telle qu'appliquée dans le code)
@@ -37,7 +37,6 @@ Toutes les sections sont en place : hero, Works, About, Contact, lightbox. Il re
   - en fines bandes qui défilent lentement entre les sections (bords en fondu ; version claire sur fond foncé) ;
   - en grand, en bas de la section Contact (voir plus bas).
 - **Formes** : pastilles (boutons, filtres, bulles), coins arrondis 8 et 16 px pour les médias, et le pic Λ de la vague (`assets/cursor.svg`) pour le curseur.
-- **Matière** : grain de papier léger et fixe, sans motif répété, tiré au hasard une fois au chargement. Il couvre les fonds clairs et s'efface sur la vidéo du hero et sur les sections foncées. Réglages : objet `GRAIN` dans `main.js` (section 5).
 - **Curseur** : construit sur `assets/cursor.svg`, un pic de la vague du logo. La pointe est le point cliqué ; au repos, le pic est incliné comme une flèche de souris classique. Trait principal bleu (crème sur la vidéo, dans la lightbox et sur les sections foncées), deux échos toujours menthe (80 % et 40 %), et un liseré de contraste qui le garde lisible sur n'importe quel fond. En mouvement, les échos traînent derrière. Seulement avec une souris.
 
 | État | Quand | Rendu |
@@ -57,22 +56,45 @@ Pour forcer un état sur un élément : `data-cursor="play"` (ou `button`, `clos
 
 Tous les sons de l'interface sont branchés dans `main.js` (moteur en section 0, déclencheurs en section 8). Ils sont actifs par défaut : le visiteur peut les couper avec le bouton « vague » du header, à gauche de « Start a project ». Le bouton est annoté « sound on » / « sound off » (italique, comme les notes du site) ; ses traits ondulent comme un égaliseur quand le son est actif et passent à plat quand il est coupé. Le choix est mémorisé. `ui-click` joue à chaque clic sur un lien ou un bouton. Un fichier absent est ignoré. Les vidéos ne dépendent pas de ce bouton.
 
-Réglages : objet `SOUNDS` (volume de chaque son, délai minimum entre deux lectures) et `MASTER` (volume général). La liste : `assets/sounds/LISTE-DES-SONS.md`.
+**Premier clic obligatoire** : les navigateurs interdisent tout son avant le premier clic (ou la première touche) du visiteur ; le survol et le défilement ne suffisent pas, et aucun site ne peut passer outre. Le site se débloque donc au premier clic n'importe où sur la page, et le son reste actif pour toute la visite. Avant ce clic, les traits du bouton respirent doucement (« en attente ») ; si ce premier clic est sur le bouton « sound on », il active le son au lieu de le couper. Les sons passent par Web Audio (plus réactif) ; sans serveur local, le site revient aux balises `<audio>`.
+
+Réglages : objet `SOUNDS` (volume de chaque son, délai minimum entre deux lectures) et `MASTER` (volume général).
 
 ## Header
 
 - Fond crème dès que la page défile, filet une fois le hero passé.
 - Le lien de la section en cours (Works, About, Contact) garde un soulignement discret.
 - Sur les sections foncées (Contact, footer : `data-theme="dark"`), le header passe en nuit avec un texte crème.
+- Sous 900 px, les liens, le bouton des sons et « Start a project » passent dans un **menu plein écran** sur fond nuit, ouvert par le bouton « Menu » (il devient « Close »). Les liens sont en grand, le lien de la section en cours est en menthe ; le bouton des sons et « Start a project » sont en bas. Il se ferme avec ce bouton, Échap, ou en choisissant un lien ; la page derrière ne défile pas tant qu'il est ouvert. Sur un téléphone à l'horizontale, il se resserre pour tout montrer sans défiler.
+
+## Tailles d'écran
+
+Vérifié de 280 px (petit téléphone) à 2560 px (grand écran), en hauteur et à l'horizontale. Les règles sont dans la section 9 de `styles.css`.
+
+| Largeur | Ce qui change |
+|---|---|
+| ≥ 1800 px | 6 affiches par ligne dans Works |
+| ≤ 1080 px | 4 affiches par ligne ; les bulles d'About passent sur plusieurs lignes |
+| ≤ 960 px | About en une colonne (photo, puis texte) ; lightbox avec la légende sous la vidéo 16:9 |
+| ≤ 900 px | menu plein écran ; 3 affiches par ligne |
+| ≤ 760 px | téléphone : header plus bas, note et boutons du hero en colonne, filtres sous le titre, film mis en avant en colonne, 2 affiches par ligne, boutons de Contact l'un sous l'autre, footer en colonne |
+| ≤ 400 px | petit téléphone : marges de 20 px, les deux boutons du hero peuvent passer sur deux lignes |
+| hauteur ≤ 560 px, à l'horizontale | hero à la hauteur de l'écran, lightbox avec la légende à côté de la vidéo |
+
+- **Titre du hero** : toujours ajusté à l'écran par `main.js` ; sur un écran en hauteur, il prend presque toute la largeur.
+- **Écrans tactiles** : les effets de survol (vague des boutons, zoom des vignettes…) sont neutralisés, car un toucher les laisserait « collés » ; un léger retour apparaît au toucher. Les zones de toucher font au moins 44 px. Le GIF d'une bulle d'About s'affiche quand on la touche, décalé si besoin pour rester dans l'écran. La touche « esc » n'est plus affichée sur le bouton Close de la lightbox.
+- **Lightbox** : si son contenu dépasse la hauteur de l'écran (téléphone à l'horizontale, longue légende), elle défile.
 
 ## Works
 
-Un film mis en avant (vignette à gauche ; à droite le nom, le type, une courte description et le bouton « Play the film »), puis les autres projets en petites vignettes, 4 par ligne (2 sous 1080 px). Filtres en chips : All, DSP, Music, Other. Chaque vignette ouvre la lightbox : la vidéo au centre, et sa légende à droite (nom et type, puis Brief, Concept, Tools).
+Les petites vignettes sont au **format affiche 817 × 1089** (≈ 3:4, comme sur les autres portfolios) : dépose des images à cette taille (ou un multiple, par exemple 1634 × 2178 pour les écrans haute densité) dans le champ `poster`. Réglage : `--poster-ratio` dans `styles.css` (section 5c). Le film mis en avant garde une vignette en **16:9** : son `poster` est donc une image 16:9 (1920 × 1080 par exemple).
+
+Un film mis en avant (vignette 16:9 à gauche ; à droite le nom, le type, une courte description et le bouton « Play the film »), puis les autres projets en petites affiches, 5 par ligne (3 sous 1080 px, 2 sous 760 px). Filtres en chips : All, DSP, Music, Other. Chaque vignette ouvre la lightbox : la vidéo au centre, et sa légende à droite (nom et type, puis Brief, Concept, Tools).
 
 Les projets sont décrits dans **`data/works.json`**, lu par `main.js` (section 2d), qui construit les cartes. Ils ne sont plus écrits dans `index.html`.
 - Pour les modifier : l'outil **orikawa-works-editor** (dossier voisin du site, `npm start`), ou le fichier à la main.
 - L'ordre du fichier est l'ordre d'affichage ; le projet `"featured": true` (un seul) est affiché en grand, en premier.
-- Champs : `id`, `title`, `year`, `category` (`dsp`, `music`, `other`), `format` (`16:9` ou `9:16`), `featured`, `isConcept` (ajoute « · Concept » au type), `summary` (le type, une ligne), `description` (texte du projet à la une), `brief`, `concept`, `tools` (liste), `video` (`mp4`, `webm` : adresse chez l'hébergeur ou chemin relatif), `poster`, `durationSeconds`, `externalUrl` (si rempli, la carte ouvre ce lien dans un nouvel onglet au lieu de la vidéo).
+- Champs : `id`, `title`, `year`, `category` (`dsp`, `music`, `other`), `format` (`16:9` ou `9:16`), `featured`, `isConcept` (ajoute « · Concept » au type), `summary` (le type, une ligne), `description` (texte du projet à la une), `brief`, `concept`, `tools` (liste), `video` (`mp4`, `webm` : adresse chez l'hébergeur ou chemin relatif), `poster` (l'image de la vignette : 817 × 1089, ou 16:9 pour le projet à la une ; elle n'est pas reprise dans la lightbox), `durationSeconds`, `externalUrl` (si rempli, la carte ouvre ce lien dans un nouvel onglet au lieu de la vidéo), `hiddenSections` (optionnel : sections masquées sur le site, parmi `description`, `brief`, `concept`, `tools` ; absent = tout est affiché), `draft` (optionnel : `true` = projet en préparation, ignoré par le site ; absent = publié).
 - Dans la lightbox, la vidéo est au centre et la légende à droite, en 16:9 comme en 9:16.
 - Le site doit être servi par un serveur local (Live Server) pour lire le fichier ; en double-cliquant sur `index.html`, le navigateur bloque la lecture.
 
@@ -107,11 +129,11 @@ Le logo du header est une copie en ligne de `assets/logo.svg`, dans `index.html`
 - Couleurs des sections (crème, sable, nuit) et passage en dégradé entre elles.
 - Bandes de vague entre Works et About, et dans le passage vers Contact.
 - Entrée du titre au chargement : chaque ligne monte, se révèle (flou → net) et se resserre.
-- Lightbox : fond nuit flouté, vidéo exactement au centre de l'écran, légende sur le côté droit (alignée sur le bas d'une vidéo 16:9, centrée en hauteur face à une vidéo 9:16). Les lignes Brief / Concept / Tools vides sont masquées. Sur tablette, une vidéo verticale garde sa légende à côté ; sur téléphone, et pour le 16:9 sous 960 px, la légende passe dessous. Se ferme en cliquant en dehors, avec Échap, Retour arrière ou le bouton Précédent du navigateur.
+- Lightbox : fond nuit flouté, vidéo exactement au centre de l'écran, légende sur le côté droit (alignée sur le bas d'une vidéo 16:9, centrée en hauteur face à une vidéo 9:16). Les lignes Brief / Concept / Tools vides sont masquées. Sur tablette, une vidéo verticale garde sa légende à côté ; sur téléphone, et pour le 16:9 sous 960 px, la légende passe dessous. Se ferme en cliquant n'importe où en dehors de la vidéo et des lignes de texte (les espaces vides autour comptent comme « dehors », le curseur y devient une croix), avec Échap, Retour arrière ou le bouton Précédent du navigateur.
 - Appel « Explore works » avec une flèche qui descend doucement, dans le bas du hero.
 - Boutons : petits et texte centré au repos, la pastille s'agrandit vers le bas au survol pour laisser la place à la vague.
 - Durées : 150 ms, 250 ms, 600 ms. Apparition au scroll : montée de 24 px, décalage de 80 ms.
 
 ## Prochaines étapes
 
-Contenus réels (projets, textes, photo, GIF, e-mail) > liens Instagram et WhatsApp > version téléphone (à tester sur un vrai téléphone).
+Contenus réels (projets, textes, photo, GIF, e-mail) > liens Instagram et WhatsApp > essai sur de vrais téléphones (iPhone / Safari et Android / Chrome).

@@ -1,7 +1,8 @@
 /* orikawa laurentin · main.js
    1. Vague des boutons   2. Hero (titre ajusté, bascule au survol)   2b. Lightbox   2c. Filtres de Works
    2d. Works : projets lus dans data/works.json
-   3. Header (section en cours)   4. Apparition au scroll   5. Grain de papier   6. Curseur
+   3. Header (section en cours)   3b. Menu (tablette et téléphone)   4. Apparition au scroll
+   4b. About (GIF des bulles)   6. Curseur
    7. Contact (e-mail, grande vague)   8. Sons (bouton, survols, clics)
    Le moteur de sons (0) est en haut pour que toutes les sections puissent l'appeler. */
 (() => {
@@ -11,9 +12,12 @@
 
   /* 0. SONS : MOTEUR -----------------------------------------------------------
      Les fichiers vont dans assets/sounds/, au nom indiqué ici (+ .mp3).
-     Liste complète et consignes : assets/sounds/LISTE-DES-SONS.md.
      Actifs par défaut : le visiteur peut les couper avec le bouton du header (choix mémorisé).
      Un fichier absent est simplement ignoré.
+     Les navigateurs interdisent tout son avant le premier clic (ou la première touche) du visiteur ;
+     le survol et le défilement ne comptent pas. Les sons passent donc par Web Audio, qui se
+     débloque au premier clic n'importe où sur la page (voir unlockAudio). D'ici là, les sons sont
+     ignorés (pas de rafale au déblocage) et le bouton du header attend (classe is-pending).
      volume : de 0 à 1 (multiplié par MASTER) · throttle : délai minimum entre deux lectures (ms) */
   const SOUND_DIR = 'assets/sounds/';
   const MASTER = 0.8;
@@ -34,33 +38,107 @@
     'wave-pluck':    { volume: 0.5 }, // pas de spam : géré par la vague de Contact (section 7)
     'copy':          { volume: 0.5 },
   };
-  const sfx = { on: true, cache: {}, missing: new Set(), last: {} };
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  const sfx = {
+    on: true,
+    ctx: AudioCtx ? new AudioCtx() : null, // créé « suspendu » : le premier clic le débloque
+    buffers: {},          // sons décodés (Web Audio)
+    elements: {},         // repli sans Web Audio, ou site ouvert sans serveur : balises <audio>
+    loading: {},
+    missing: new Set(),
+    last: {},
+    unlocked: false,      // le navigateur a autorisé le son (contexte Web Audio en marche)
+    resumeAsked: false,   // un geste a demandé le déblocage (le navigateur peut encore le refuser)
+    pendingTarget: null,  // élément touché alors que le son attendait encore (voir le bouton des sons)
+  };
 
-  function loadSound(name) {
-    if (!sfx.cache[name]) {
+  function loadElement(name) {
+    if (!sfx.elements[name]) {
       const a = new Audio(SOUND_DIR + name + '.mp3');
       a.preload = 'auto';
       a.addEventListener('error', () => sfx.missing.add(name), { once: true });
-      sfx.cache[name] = a;
+      sfx.elements[name] = a;
     }
-    return sfx.cache[name];
+    return sfx.elements[name];
+  }
+
+  function loadSound(name) {
+    if (sfx.loading[name]) return;
+    sfx.loading[name] = true;
+    if (!sfx.ctx) { loadElement(name); return; }
+    fetch(SOUND_DIR + name + '.mp3')
+      .then((res) => { if (!res.ok) throw new Error(res.status); return res.arrayBuffer(); })
+      .then((data) => new Promise((ok, ko) => sfx.ctx.decodeAudioData(data, ok, ko)))
+      .then((buffer) => { sfx.buffers[name] = buffer; })
+      .catch(() => loadElement(name)); // fichier absent ou site sans serveur : balise <audio>
   }
 
   // Durée d'un son en secondes, lue dans le fichier (0 tant qu'elle n'est pas connue)
   function soundDuration(name) {
-    const d = loadSound(name).duration;
-    return Number.isFinite(d) ? d : 0;
+    const b = sfx.buffers[name];
+    if (b) return b.duration;
+    const a = sfx.elements[name];
+    return a && Number.isFinite(a.duration) ? a.duration : 0;
+  }
+
+  // Le son peut-il partir maintenant ? Oui si le navigateur l'a autorisé, ou si le geste en cours
+  // vient de le débloquer (le son part alors quelques millisecondes plus tard, dès que le contexte
+  // tourne). Sinon on l'ignore : aucun son n'est mis en attente, donc pas de rafale au déblocage.
+  function canPlayNow() {
+    if (!sfx.ctx) return sfx.unlocked;
+    if (sfx.ctx.state === 'running') return true;
+    if (!sfx.resumeAsked) return false;
+    return !navigator.userActivation || navigator.userActivation.isActive;
   }
 
   function playSound(name) {
     const def = SOUNDS[name];
-    if (!sfx.on || !def || sfx.missing.has(name)) return;
+    if (!sfx.on || !canPlayNow() || !def || sfx.missing.has(name)) return;
     const now = performance.now();
     if (def.throttle && now - (sfx.last[name] || 0) < def.throttle) return;
     sfx.last[name] = now;
-    const a = loadSound(name).cloneNode(); // une copie par lecture : les sons peuvent se superposer
-    a.volume = Math.min(1, def.volume * MASTER);
+    const volume = Math.min(1, def.volume * MASTER);
+    const buffer = sfx.buffers[name];
+    if (buffer && sfx.ctx) {
+      const src = sfx.ctx.createBufferSource();
+      const gain = sfx.ctx.createGain();
+      src.buffer = buffer;
+      gain.gain.value = volume;
+      src.connect(gain).connect(sfx.ctx.destination);
+      src.start();
+      return;
+    }
+    const el = sfx.elements[name];
+    if (!el) return; // pas encore chargé
+    const a = el.cloneNode(); // une copie par lecture : les sons peuvent se superposer
+    a.volume = volume;
     a.play().catch(() => {});
+  }
+
+  function markUnlocked() {
+    if (sfx.unlocked) return;
+    sfx.unlocked = true;
+    document.dispatchEvent(new Event('sound:unlocked'));
+  }
+
+  // Premier clic / première touche, n'importe où : le son est débloqué pour toute la visite.
+  // Écouté en phase de capture, pour passer avant les clics des boutons (et le pincement de la vague).
+  // Le son n'est considéré comme débloqué que quand le navigateur l'a réellement autorisé :
+  // certains gestes (Échap, un toucher qui fait défiler) ne suffisent pas.
+  const UNLOCK_EVENTS = ['pointerdown', 'keydown', 'touchend', 'click'];
+  function unlockAudio(e) {
+    if (e.type === 'keydown' && ['Shift', 'Control', 'Alt', 'Meta', 'Tab'].includes(e.key)) return;
+    // Retenu au début du geste (pas au « click », qui arrive après le déblocage)
+    if (e.type !== 'click') sfx.pendingTarget = sfx.unlocked ? null : e.target;
+    sfx.resumeAsked = true;
+    if (!sfx.ctx) { markUnlocked(); return; } // sans Web Audio : balises <audio>, autorisées après un geste
+    if (sfx.ctx.state === 'running') { markUnlocked(); return; }
+    // Aussi après coup : le navigateur peut suspendre le son (onglet en arrière-plan sur iPhone)
+    sfx.ctx.resume().then(() => { if (sfx.ctx.state === 'running') markUnlocked(); }).catch(() => {});
+  }
+  UNLOCK_EVENTS.forEach((type) => window.addEventListener(type, unlockAudio, { capture: true, passive: true }));
+  if (sfx.ctx) {
+    sfx.ctx.addEventListener('statechange', () => { if (sfx.ctx.state === 'running') markUnlocked(); });
   }
 
   /* 1. VAGUE DES BOUTONS --------------------------------------------------
@@ -111,18 +189,26 @@
 
   // Taille du titre : la plus grande possible dans TITLE_WIDTH de la largeur utile
   // et TITLE_HEIGHT de la hauteur libre entre le header et le bas du hero.
+  // Écran en hauteur (téléphone, tablette) : le titre est limité par la largeur, il en prend davantage.
   const TITLE_WIDTH = 0.86;
+  const TITLE_WIDTH_PORTRAIT = 0.97;
   const TITLE_HEIGHT = 0.78;
   function fitTitle() {
     const cs = getComputedStyle(veil);
-    const availW = (veil.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) * TITLE_WIDTH;
+    const portrait = veil.clientHeight > veil.clientWidth;
+    const availW = (veil.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) * (portrait ? TITLE_WIDTH_PORTRAIT : TITLE_WIDTH);
     const availH = (veil.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)) * TITLE_HEIGHT;
     const probe = 100;
 
     title.style.setProperty('--title-size', probe + 'px');
-    // offsetWidth/Height : insensibles aux transformations de l'animation d'entrée
-    const textW = Math.max(...Array.from(title.children, (l) => l.offsetWidth));
+    // offsetWidth/Height : insensibles aux transformations de l'animation d'entrée.
+    // L'espacement des lettres, lui, est animé (plus large au départ) : on le fige à sa valeur finale
+    // le temps de la mesure, sinon le titre serait calculé trop petit.
+    const lines = Array.from(title.children);
+    lines.forEach((l) => l.style.setProperty('letter-spacing', '-.03em', 'important'));
+    const textW = Math.max(...lines.map((l) => l.offsetWidth));
     const textH = title.offsetHeight;
+    lines.forEach((l) => l.style.removeProperty('letter-spacing'));
     if (!textW || !textH) return;
 
     const size = Math.min((probe * availW) / textW, (probe * availH) / textH);
@@ -145,7 +231,6 @@
     revealed = on;
     if (on) playSound('hero-reveal');
     hero.classList.toggle('is-reveal', on);
-    document.documentElement.classList.toggle('hero-revealed', on); // efface le grain sur la vidéo
     syncHeader();
     document.dispatchEvent(new Event('cursor:refresh'));
   }
@@ -205,10 +290,11 @@
         meta: workMeta(work),
         video: (work.video && work.video.mp4) || '',
         webm: (work.video && work.video.webm) || '',
-        poster: work.poster || '',
-        brief: work.brief || '',
-        concept: work.concept || '',
-        tools: Array.isArray(work.tools) ? work.tools.join(', ') : (work.tools || ''),
+        poster: '', // l'affiche (817 × 1089) sert de vignette, pas d'image d'attente pour une vidéo 16:9 / 9:16
+        // Section masquée dans l'éditeur (hiddenSections) : vide ici, donc sa ligne est masquée
+        brief: isShown(work, 'brief') ? work.brief || '' : '',
+        concept: isShown(work, 'concept') ? work.concept || '' : '',
+        tools: !isShown(work, 'tools') ? '' : Array.isArray(work.tools) ? work.tools.join(', ') : (work.tools || ''),
         vertical: work.format === '9:16',
       };
     }
@@ -303,8 +389,15 @@
     if (trigger) openLightbox(trigger);
   });
   lbClose.addEventListener('click', () => closeLightbox());
+  // Clic en dehors de la vidéo et du texte : fermeture. Le panneau laisse passer les clics
+  // (voir styles.css), donc les espaces vides autour de la vidéo et de la légende comptent comme « dehors ».
+  // Le clic doit aussi avoir commencé dehors : une sélection de texte ou un glissé sur la barre
+  // de la vidéo relâché à côté ne ferme rien.
+  let lbDownInside = false;
+  lightbox.addEventListener('pointerdown', (e) => { lbDownInside = lbPanel.contains(e.target); });
   lightbox.addEventListener('click', (e) => {
-    if (!lbPanel.contains(e.target)) closeLightbox();
+    if (!lbPanel.contains(e.target) && !lbDownInside) closeLightbox();
+    lbDownInside = false;
   });
   document.addEventListener('keydown', (e) => {
     if (!lbOpen) return;
@@ -357,6 +450,8 @@
 
   // Ligne de type : « Vertical product video · Concept »
   const workMeta = (w) => [w.summary, w.isConcept ? 'Concept' : ''].filter(Boolean).join(' · ');
+  // « hiddenSections » (optionnel) : sections masquées, ex. ["brief", "tools"]. Absent = tout est affiché.
+  const isShown = (w, key) => !(Array.isArray(w.hiddenSections) && w.hiddenSections.includes(key));
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -393,7 +488,7 @@
     const info = el('div', 'work__info');
     if (featured) info.append(el('p', 'work__kicker', 'Featured film'));
     info.append(el('h3', 'work__name', w.title), el('p', 'work__meta', workMeta(w)));
-    if (featured && w.description) info.append(el('p', 'work__desc', w.description));
+    if (featured && w.description && isShown(w, 'description')) info.append(el('p', 'work__desc', w.description));
     if (featured) {
       const play = el(external ? 'a' : 'button', 'btn btn--ghost work__play', external ? 'Open the project' : 'Play the film');
       if (external) { play.href = w.externalUrl; play.target = '_blank'; play.rel = 'noopener'; }
@@ -417,7 +512,8 @@
       worksList.append(el('li', 'works__empty', 'Projects could not be loaded.'));
       return;
     }
-    const all = Array.isArray(data && data.works) ? data.works : [];
+    // « draft: true » : projet en préparation dans l'éditeur, jamais affiché sur le site
+    const all = (Array.isArray(data && data.works) ? data.works : []).filter((w) => w && !w.draft);
     all.forEach((w) => worksById.set(w.id, w));
     // Le projet à la une d'abord, puis les autres dans l'ordre du fichier
     const featured = all.find((w) => w.featured);
@@ -434,8 +530,7 @@
   /* 3. HEADER ----------------------------------------------------------------
      - fond dès le début du défilement, filet une fois le hero passé ;
      - le lien de la section en cours garde un soulignement discret ;
-     - sur une section foncée (data-theme="dark" : Contact, footer), le header passe en nuit
-       et le grain de papier s'efface. */
+     - sur une section foncée (data-theme="dark" : Contact, footer), le header passe en nuit. */
   const navLinks = Array.from(document.querySelectorAll('.nav a:not(.btn)'));
   const tracked = [hero, ...document.querySelectorAll('main > section:not(.hero)'), document.querySelector('.site-footer')].filter(Boolean);
   function syncHeader() {
@@ -449,7 +544,6 @@
     header.classList.toggle('is-solid', past && !dark);
     header.classList.toggle('is-dark-section', dark);
     header.classList.toggle('is-on-dark', revealed && !past);
-    document.documentElement.classList.toggle('in-dark-section', dark);
 
     navLinks.forEach((a) => {
       const on = !!current && !!current.id && a.getAttribute('href') === '#' + current.id;
@@ -464,6 +558,45 @@
   }, { passive: true });
   window.addEventListener('resize', syncHeader);
   syncHeader();
+
+  /* 3b. MENU (TABLETTE ET TÉLÉPHONE) -------------------------------------------
+     Sous 900 px (MENU_QUERY, même valeur que dans styles.css section 3b), la navigation devient
+     un panneau plein écran, ouvert par le bouton « Menu ». Pendant qu'il est ouvert : la page ne
+     défile plus et n'est plus atteignable au clavier (inert). Il se ferme avec le bouton (« Close »),
+     Échap, en choisissant un lien, ou si la fenêtre redevient assez large. */
+  const MENU_QUERY = window.matchMedia('(max-width: 900px)');
+  const menuToggle = document.querySelector('[data-menu-toggle]');
+  const menuLabel = menuToggle && menuToggle.querySelector('[data-menu-label]');
+  const menu = document.getElementById('site-menu');
+  const menuOutside = [document.getElementById('main'), document.querySelector('.site-footer')];
+  let menuOpen = false;
+
+  function setMenu(open, restoreFocus) {
+    if (!menuToggle || open === menuOpen) return;
+    menuOpen = open;
+    header.classList.toggle('is-menu-open', open);
+    document.documentElement.classList.toggle('menu-open', open);
+    menuToggle.setAttribute('aria-expanded', String(open));
+    menuLabel.textContent = open ? 'Close' : 'Menu';
+    menuOutside.forEach((el) => { if (el) el.inert = open; });
+    if (open) {
+      const first = menu.querySelector('a, button');
+      if (first) first.focus({ preventScroll: true });
+    } else if (restoreFocus) {
+      menuToggle.focus({ preventScroll: true });
+    }
+    document.dispatchEvent(new Event('cursor:refresh'));
+  }
+
+  if (menuToggle && menu) {
+    menuToggle.addEventListener('click', () => setMenu(!menuOpen, true));
+    // Un lien choisi (dans le menu, ou le logo) : le menu se ferme, puis la page défile jusqu'à la section
+    header.addEventListener('click', (e) => { if (menuOpen && e.target.closest('a[href]')) setMenu(false, false); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && menuOpen) { e.preventDefault(); setMenu(false, true); }
+    });
+    MENU_QUERY.addEventListener('change', () => { if (!MENU_QUERY.matches) setMenu(false, false); });
+  }
 
   /* 4. APPARITION AU SCROLL ------------------------------------------------ */
   const revealIO = 'IntersectionObserver' in window
@@ -481,101 +614,32 @@
   }
   document.querySelectorAll('.reveal').forEach(observeReveal);
 
-  /* 5. GRAIN DE PAPIER -------------------------------------------------------
-     Une seule couche fixe (elle ne bouge pas au défilement), générée une fois au chargement.
-     Pas de motif répété : chaque pixel est tiré au hasard, à plusieurs échelles
-     (grain fin, petites taches, nuages doux, fibres sombres et claires).
-     Réglages : GRAIN ci-dessous (intensités de 0 à 1). */
-  const GRAIN = {
-    fine: 0.13,     // grain fin, pixel par pixel
-    specks: 0.16,   // petites taches irrégulières
-    clouds: 0.016,  // nuages doux (irrégularité du papier)
-    fibers: 0.09,   // fibres sombres
-    light: 0.22,    // fibres claires
-  };
-
-  function makeGrain() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const cssW = Math.max(screen.width, window.innerWidth);
-    const cssH = Math.max(screen.height, window.innerHeight);
-    const W = Math.round(cssW * dpr);
-    const H = Math.round(cssH * dpr);
-    const rnd = Math.random;
-
-    const canvas = document.createElement('canvas');
-    canvas.className = 'grain';
-    canvas.setAttribute('aria-hidden', 'true');
-    canvas.width = W;
-    canvas.height = H;
-    canvas.style.width = cssW + 'px';
-    canvas.style.height = cssH + 'px';
-    const ctx = canvas.getContext('2d');
-
-    // 1. Grain fin : chaque pixel au hasard (cube : beaucoup de pixels clairs, quelques foncés)
-    const img = ctx.createImageData(W, H);
-    const d = img.data;
-    const fine = GRAIN.fine * 255;
-    for (let p = 0; p < d.length; p += 4) {
-      const r = rnd();
-      d[p] = 19; d[p + 1] = 21; d[p + 2] = 34;
-      d[p + 3] = r * r * r * fine;
-    }
-    ctx.putImageData(img, 0, 0);
-
-    // 2. Nuages doux : grands dégradés ronds, très légers, posés au hasard
-    const area = W * H;
-    for (let i = 0, n = area / 60000; i < n; i++) {
-      const x = rnd() * W, y = rnd() * H, rad = (20 + rnd() * 90) * dpr;
-      const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
-      g.addColorStop(0, `rgba(19,21,34,${GRAIN.clouds * (0.4 + rnd() * 0.6)})`);
-      g.addColorStop(1, 'rgba(19,21,34,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
-    }
-
-    // 3. Petites taches de tailles variées
-    for (let i = 0, n = area / (2600 * dpr); i < n; i++) {
-      ctx.fillStyle = `rgba(19,21,34,${GRAIN.specks * (0.3 + rnd() * 0.7)})`;
-      ctx.beginPath();
-      ctx.arc(rnd() * W, rnd() * H, (0.35 + rnd() * rnd() * 1.3) * dpr, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // 4. Fibres : petits traits courbes, sombres puis clairs, dans tous les sens
-    function fibers(count, color, alpha) {
-      ctx.lineCap = 'round';
-      for (let i = 0; i < count; i++) {
-        const x = rnd() * W, y = rnd() * H;
-        const len = (3 + rnd() * 11) * dpr, a = rnd() * Math.PI * 2, bend = (rnd() - 0.5) * len * 0.8;
-        const ex = x + Math.cos(a) * len, ey = y + Math.sin(a) * len;
-        ctx.strokeStyle = `rgba(${color},${alpha * (0.3 + rnd() * 0.7)})`;
-        ctx.lineWidth = (0.4 + rnd() * 0.5) * dpr;
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.quadraticCurveTo((x + ex) / 2 - Math.sin(a) * bend, (y + ey) / 2 + Math.cos(a) * bend, ex, ey);
-        ctx.stroke();
-      }
-    }
-    fibers(area / (16000 * dpr), '19,21,34', GRAIN.fibers);
-    fibers(area / (22000 * dpr), '255,255,255', GRAIN.light);
-
-    return canvas;
+  /* 4b. ABOUT : GIF DES BULLES ------------------------------------------------
+     Le GIF est centré au-dessus de sa bulle ; près d'un bord de l'écran (téléphone), on le décale
+     juste assez pour qu'il reste entièrement visible (--shift, lu par styles.css). */
+  const GIF_EDGE = 12; // marge minimale entre le GIF et le bord de l'écran (px)
+  function placeGif(bubble) {
+    const gif = bubble.querySelector('.bubble__gif');
+    if (!gif) return;
+    const r = bubble.getBoundingClientRect();
+    const w = gif.offsetWidth;
+    const vw = document.documentElement.clientWidth;
+    const left = r.left + r.width / 2 - w / 2;
+    const fitted = Math.min(Math.max(left, GIF_EDGE), vw - GIF_EDGE - w);
+    gif.style.setProperty('--shift', Math.round(fitted - left) + 'px');
   }
-
-  // Générée quand le navigateur est libre, pour ne pas gêner l'entrée du titre
-  const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 200));
-  idle(() => {
-    let grain = makeGrain();
-    document.body.appendChild(grain);
-    // Fenêtre agrandie au-delà de la taille de l'écran (deux écrans) : on regénère
-    window.addEventListener('resize', () => {
-      if (window.innerWidth > parseFloat(grain.style.width) || window.innerHeight > parseFloat(grain.style.height)) {
-        const next = makeGrain();
-        grain.replaceWith(next);
-        grain = next;
-      }
-    });
+  // Calculé dès le chargement et à chaque redimensionnement : même invisible, un GIF qui dépasse
+  // de l'écran élargirait la page sur téléphone. Recalculé au survol / au toucher (la bulle a pu bouger).
+  const bubbles = Array.from(document.querySelectorAll('.bubble'));
+  const placeAllGifs = () => bubbles.forEach(placeGif);
+  bubbles.forEach((b) => {
+    b.addEventListener('pointerenter', () => placeGif(b));
+    b.addEventListener('focus', () => placeGif(b));
   });
+  placeAllGifs();
+  let gifFrame = 0;
+  window.addEventListener('resize', () => { cancelAnimationFrame(gifFrame); gifFrame = requestAnimationFrame(placeAllGifs); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeAllGifs);
 
   /* 6. CURSEUR ----------------------------------------------------------------
      Construit sur assets/cursor.svg : un pic de la vague du logo (Λ). La pointe est le point cliqué.
@@ -695,7 +759,7 @@
       disabledRects = Array.from(document.querySelectorAll(':disabled'), (el) => el.getBoundingClientRect());
     }
 
-    const DARK_ZONE = '[data-theme="dark"], .site-header.is-dark-section';
+    const DARK_ZONE = '[data-theme="dark"], .site-header.is-dark-section, .site-header.is-menu-open';
     const isDark = (target) => lbOpen || (revealed && y < heroBottom) ||
       !!(target && target.closest && target.closest(DARK_ZONE));
 
@@ -1038,7 +1102,9 @@
      Bouton du header [data-sound-toggle] : coupe / réactive les sons (choix mémorisé dans le navigateur).
      Son annotation (« sound on » / « sound off ») suit l'état.
      Les vidéos (hero, lightbox) ne dépendent pas de ce bouton : le film de la lightbox garde son propre son.
-     Les navigateurs bloquent tout son avant le premier clic ou la première touche du visiteur. */
+     Les navigateurs bloquent tout son avant le premier clic ou la première touche du visiteur :
+     d'ici là, le bouton « attend » (traits qui respirent doucement, classe is-pending), puis s'anime.
+     Un clic sur le bouton pendant cette attente active le son au lieu de le couper. */
   const soundToggle = document.querySelector('[data-sound-toggle]');
   const soundState = soundToggle && soundToggle.querySelector('.sound-toggle__state');
   const STORE_KEY = 'orikawa-sound';
@@ -1054,7 +1120,15 @@
   }
 
   if (soundToggle) {
+    const syncPending = () => soundToggle.classList.toggle('is-pending', !sfx.unlocked);
+    syncPending();
+    document.addEventListener('sound:unlocked', syncPending);
+
     soundToggle.addEventListener('click', () => {
+      // Clic alors que le son attendait encore le premier geste : le visiteur veut entendre, pas couper
+      const activate = !!sfx.pendingTarget && soundToggle.contains(sfx.pendingTarget);
+      sfx.pendingTarget = null;
+      if (activate && sfx.on) { playSound('toggle-on'); return; }
       if (sfx.on) { playSound('toggle-off'); setSound(false); }
       else { setSound(true); playSound('toggle-on'); }
     });

@@ -32,10 +32,15 @@
         <path class="logo__wave logo__wave-3" d="M177.501 269.249L264.501 314.077L351.501 269.249L438.501 314.077L525.501 269.249L612.501 314.077"/>
       </svg>
     </a>
-    <nav class="nav" aria-label="Main">
-      <a href="#works">Works</a>
-      <a href="#about">About</a>
-      <a href="#contact">Contact</a>
+    <!-- Bouton du menu -->
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-menu" data-menu-toggle>
+      <span class="menu-toggle__label" data-menu-label>Menu</span>
+      <span class="menu-toggle__icon" aria-hidden="true"><span></span><span></span></span>
+    </button>
+    <nav class="nav" id="site-menu" aria-label="Main">
+      <a href="#works">works</a>
+      <a href="#about">about</a>
+      <a href="#contact">contact</a>
       <!-- Sons du site : actifs par défaut. Icône : la vague du logo, à plat quand le son est coupé,
            suivie d'une annotation « sound on / off » (mise à jour par main.js). -->
       <button class="sound-toggle" type="button" aria-pressed="true" data-sound-toggle>
@@ -70,9 +75,8 @@
 
       <div class="hero__foot">
         <!-- Note discrète, sur une ligne. Elle s'efface au survol de « See showreel ». -->
-        <p class="hero__lede">Explainer and product videos for DSP software, picture and sound under one roof.</p>
+        <p class="hero__lede"></p>
         <div class="hero__cta">
-          <!-- Appel vers les travaux : la flèche descend vers la section Works -->
           <a class="hero__works" href="#works">
             <span class="hero__works-label">Explore works</span>
             <svg class="hero__arrow" viewBox="0 0 14 24" aria-hidden="true" focusable="false">
@@ -91,14 +95,11 @@
       </div>
     </section>
 
-    <!-- WORKS : les projets viennent du fichier data/works.json (lu par main.js, section 2d).
-         Ne pas écrire les projets ici : les modifier avec l'outil orikawa-works-editor,
-         ou directement dans data/works.json. L'ordre du fichier est l'ordre d'affichage ;
-         le projet « featured » est affiché en grand, en premier. -->
+    <!-- WORKS -->
     <section class="works" id="works" aria-labelledby="works-title">
       <div class="section-head">
         <h2 id="works-title" class="section-head__title reveal">Works</h2>
-        <p class="section-head__note reveal" style="--i:1">Selected films for DSP and audio software makers.</p>
+        <p class="section-head__note reveal" style="--i:1">Selected projects</p>
         <div class="works__filters reveal" style="--i:2" role="group" aria-label="Filter projects">
           <button class="chip is-active" type="button" data-filter="all" aria-pressed="true">All</button>
           <button class="chip" type="button" data-filter="dsp" aria-pressed="false">DSP</button>
@@ -110,17 +111,13 @@
       <ul class="works__list" data-works-list aria-live="polite"></ul>
     </section>
 
-    <!-- ABOUT : photo du studio et texte côte à côte, puis les compétences en bulles sur une ligne.
-         Au survol (ou au focus clavier) d'une bulle, son GIF apparaît au-dessus.
-         Photo : style="--photo: url(assets/…)" sur .about__frame (puis retire le texte « studio photo »).
-         GIF : style="--gif: url(assets/…)" sur .bubble__gif.
-         Textes provisoires : l'accroche, le lorem ipsum et la liste des compétences. -->
+    <!-- ABOUT -->
     <section class="about" id="about" aria-labelledby="about-title">
       <div class="divider" aria-hidden="true"></div>
 
       <div class="section-head">
         <h2 id="about-title" class="section-head__title reveal">About</h2>
-        <p class="section-head__note reveal" style="--i:1">One studio, picture and sound under one roof.</p>
+        <p class="section-head__note reveal" style="--i:1">One studio, picture and sound design under one roof.</p>
       </div>
 
       <div class="about__body">
@@ -128,7 +125,7 @@
           <div class="about__frame" style="--photo: none">
             <span class="about__placeholder" aria-hidden="true">studio photo</span>
           </div>
-          <figcaption class="about__caption script">in the studio</figcaption>
+          <figcaption class="about__caption script">orikawa's studio</figcaption>
         </figure>
 
         <div class="about__text">
@@ -140,13 +137,12 @@
 
         <!-- Compétences : une ligne de bulles sous la photo et le texte -->
         <div class="about__skills">
-          <h3 class="about__skills-title reveal">What I do</h3>
+          <h3 class="about__skills-title reveal">What we do</h3>
           <ul class="skills reveal" style="--i:1">
             <li class="bubble" tabindex="0" data-cursor="button">Motion design<span class="bubble__gif" aria-hidden="true"></span></li>
             <li class="bubble" tabindex="0" data-cursor="button">Sound design<span class="bubble__gif" aria-hidden="true"></span></li>
-            <li class="bubble" tabindex="0" data-cursor="button">Explainer films<span class="bubble__gif" aria-hidden="true"></span></li>
-            <li class="bubble" tabindex="0" data-cursor="button">Product videos<span class="bubble__gif" aria-hidden="true"></span></li>
-            <li class="bubble" tabindex="0" data-cursor="button">Storyboarding<span class="bubble__gif" aria-hidden="true"></span></li>
+            <li class="bubble" tabindex="0" data-cursor="button">3D<span class="bubble__gif" aria-hidden="true"></span></li>
+            <li class="bubble" tabindex="0" data-cursor="button">Filmmaking<span class="bubble__gif" aria-hidden="true"></span></li>
             <li class="bubble" tabindex="0" data-cursor="button">UI animation<span class="bubble__gif" aria-hidden="true"></span></li>
           </ul>
         </div>
@@ -155,18 +151,16 @@
       <div class="divider divider--dark" aria-hidden="true"></div>
     </section>
 
-    <!-- CONTACT : dernière section, sur fond nuit. Adresse e-mail à remplacer (deux endroits : href et data-copy,
-         plus le texte affiché). Les liens Instagram et WhatsApp seront ajoutés plus tard.
-         La grande vague en bas est dessinée par main.js (section 7). -->
+    <!-- CONTACT -->
     <section class="contact" id="contact" data-theme="dark" aria-labelledby="contact-title">
       <canvas class="contact__waves" aria-hidden="true"></canvas>
       <div class="contact__inner">
         <p class="contact__kicker reveal">Contact</p>
         <h2 id="contact-title" class="contact__title reveal" style="--i:1">
           <span class="l1">Let's unfold</span>
-          <span class="l2">your next film.</span>
+          <span class="l2">your next idea.</span>
         </h2>
-        <p class="contact__note reveal" style="--i:2">Tell me about your product, your launch and what needs explaining.</p>
+        <p class="contact__note reveal" style="--i:2">Tell me about your product, your launch or what are your needs.</p>
         <div class="contact__actions reveal" style="--i:3">
           <a class="btn btn--light" href="mailto:hello@example.com" data-wave>Start a project</a>
           <button class="contact__mail" type="button" data-copy="hello@example.com">
@@ -179,9 +173,7 @@
 
   </main>
 
-  <!-- LIGHTBOX : ouverte par « See showreel » et par chaque projet de Works.
-       Vidéo, puis légende (titre, type, Brief, Concept, Tools), remplies par main.js.
-       Se ferme en cliquant en dehors, avec Échap ou Retour arrière, ou avec le bouton Précédent du navigateur. -->
+  <!-- LIGHTBOX -->
   <div class="lightbox" data-lightbox data-cursor="close" hidden role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
     <div class="lightbox__backdrop"></div>
     <button class="lightbox__close" type="button" data-lightbox-close>

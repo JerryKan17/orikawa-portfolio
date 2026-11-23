@@ -1,4 +1,4 @@
-<!doctype html>
+  <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -11,6 +11,8 @@
   <script>document.documentElement.classList.add('js');</script>
 
   <!-- Polices (Adobe Fonts) : Effra, EB Garamond, Emily Austin -->
+  <link rel="preconnect" href="https://use.typekit.net" crossorigin>
+  <link rel="preconnect" href="https://p.typekit.net" crossorigin>
   <link rel="stylesheet" href="https://use.typekit.net/sgm1cmb.css">
 
   <link rel="stylesheet" href="styles.css">
@@ -58,7 +60,9 @@
   <main id="main">
 
     <!-- HERO : plein écran. Au repos, la vidéo n'apparaît qu'à travers les lettres.
-         Au survol de « See showreel », elle passe en plein fond et le texte devient plein. -->
+         Au survol de « See showreel », elle passe en plein fond et le texte devient plein.
+         « See showreel » ouvre le projet coché « Showreel » dans l'éditeur (data/works.json) ;
+         les data-* du bouton ne servent que s'il n'y en a aucun. -->
     <section class="hero" id="top" data-hero>
       <div class="hero__media" aria-hidden="true">
         <div class="hero__fallback"></div>
@@ -137,28 +141,31 @@
 
       <div class="about__body">
         <figure class="about__photo reveal">
-          <div class="about__frame" style="--photo: none">
-            <span class="about__placeholder" aria-hidden="true">studio photo</span>
+          <div class="about__frame">
+            <img class="about__img" src="assets/photos/studio.webp" width="1200" height="1660"
+                 alt="The studio: a curved screen with an animation in progress, a code monitor, studio speakers and a microphone, seen from behind the desk"
+                 loading="lazy" decoding="async">
           </div>
-          <figcaption class="about__caption script">orikawa's studio</figcaption>
+          <!--- <figcaption class="about__caption script">orikawa's studio</figcaption> <--->
         </figure>
 
         <div class="about__text">
-          <p class="about__lead reveal">Films that make complex audio tools feel simple.</p>
-          <p class="reveal">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer posuere erat a ante venenatis dapibus, posuere velit aliquet. Cras mattis consectetur purus sit amet fermentum. Donec ullamcorper nulla non metus auctor fringilla, vestibulum id ligula porta felis euismod semper.</p>
-          <p class="reveal">Nullam quis risus eget urna mollis ornare vel eu leo. Maecenas faucibus mollis interdum. Aenean lacinia bibendum nulla sed consectetur. Curabitur blandit tempus porttitor, cum sociis natoque penatibus et magnis dis parturient montes, nascetur ridiculus mus.</p>
-          <p class="reveal">Vivamus sagittis lacus vel augue laoreet rutrum faucibus dolor auctor. Morbi leo risus, porta ac consectetur ac, vestibulum at eros.</p>
+          <p class="about__lead reveal">Videos that make complex audio tools feel simple.</p>
+          <p class="reveal">Following a background in music studies in Quebec, Laurentin Rivière branched out into video editing. Drawn to motion design for its seamless blend of visuals and finely crafted sound, he founded Orikawa to bring both worlds together.</p>
+          <p class="reveal">Leveraged by his music production roots, Laurentin steers the studio toward audio-centric projects, simplifying complex concepts, and working within the digital signal processing (DSP) space.</p>
+          <p class="reveal">Growing from a lean studio, orikawa draws on its track record to partner with fellow creators and designers, turning the most complex products into the simplest videos.</p>
         </div>
 
         <!-- Compétences : une ligne de bulles sous la photo et le texte -->
         <div class="about__skills">
           <h3 class="about__skills-title reveal">What we do</h3>
           <ul class="skills reveal" style="--i:1">
-            <li class="bubble" tabindex="0" data-cursor="button">Motion design<span class="bubble__gif" aria-hidden="true"></span></li>
-            <li class="bubble" tabindex="0" data-cursor="button">Sound design<span class="bubble__gif" aria-hidden="true"></span></li>
-            <li class="bubble" tabindex="0" data-cursor="button">3D<span class="bubble__gif" aria-hidden="true"></span></li>
-            <li class="bubble" tabindex="0" data-cursor="button">Filmmaking<span class="bubble__gif" aria-hidden="true"></span></li>
-            <li class="bubble" tabindex="0" data-cursor="button">UI animation<span class="bubble__gif" aria-hidden="true"></span></li>
+            <li class="bubble" tabindex="0" data-cursor="button">Motion design<span class="bubble__gif" aria-hidden="true" data-gif="assets/gifs/motion-design.webp"></span></li>
+            <li class="bubble" tabindex="0" data-cursor="button">Sound design<span class="bubble__gif" aria-hidden="true" data-gif="assets/gifs/sound-design.webp"></span></li>
+            <li class="bubble" tabindex="0" data-cursor="button">3D<span class="bubble__gif" aria-hidden="true" data-gif="assets/gifs/3d.webp"></span></li>
+            <li class="bubble" tabindex="0" data-cursor="button">Filmmaking<span class="bubble__gif" aria-hidden="true" data-gif="assets/gifs/filmmaking.webp"></span></li>
+            <li class="bubble" tabindex="0" data-cursor="button">UI animation<span class="bubble__gif" aria-hidden="true" data-gif="assets/gifs/ui-animation.webp"></span></li>
+            <li class="bubble" tabindex="0" data-cursor="button">VFX<span class="bubble__gif" aria-hidden="true" data-gif="assets/gifs/vfx.webp"></span></li>
           </ul>
         </div>
       </div>
@@ -177,9 +184,9 @@
         </h2>
         <p class="contact__note reveal" style="--i:2">Tell me about your product, your launch or what are your needs.</p>
         <div class="contact__actions reveal" style="--i:3">
-          <a class="btn btn--light" href="mailto:hello@example.com" data-wave>Start a project</a>
-          <button class="contact__mail" type="button" data-copy="hello@example.com">
-            <span class="contact__address">hello@example.com</span>
+          <a class="btn btn--light" href="mailto:contact@laurentinriviere.com" data-wave>Start a project</a>
+          <button class="contact__mail" type="button" data-copy="contact@laurentinriviere.com">
+            <span class="contact__address">contact@laurentinriviere.com</span>
             <span class="contact__copy" aria-live="polite">copy</span>
           </button>
         </div>
@@ -196,7 +203,7 @@
     </button>
     <div class="lightbox__panel" data-cursor="default">
       <div class="lightbox__frame">
-        <video class="lightbox__video" controls playsinline preload="metadata"></video>
+        <video class="lightbox__video" controls controlslist="nodownload noremoteplayback" disablepictureinpicture playsinline preload="metadata"></video>
         <p class="lightbox__missing" hidden>This film is on its way.<br><span class="script">coming soon</span></p>
       </div>
       <div class="lightbox__caption">

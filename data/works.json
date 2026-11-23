@@ -28,6 +28,7 @@
       "poster": null,
       "durationSeconds": null,
       "externalUrl": null,
+      "showreel": true,
       "draft": true
     },
     {
@@ -41,7 +42,7 @@
       "summary": "Artist Showcase",
       "description": "A showcase highlighting the various projects and musical range of orion laurentin. the music project of orikawa founder Laurentin Rivière.",
       "brief": "A showcase highlighting the various projects and musical range of orion laurentin. the music project of orikawa founder Laurentin Rivière.",
-      "concept": "The film blends intricate editing, bespoke sound design, and subtle storytelling.",
+      "concept": "motion design - video editing - vfx - custom music - sound design",
       "tools": [
         "After effects",
         "Fl studio",
@@ -53,9 +54,10 @@
         "mp4": null,
         "webm": null
       },
-      "poster": "assets/affiches/Featured-grandeur.png",
+      "poster": "assets/affiches/Featured-grandeur.webp",
       "durationSeconds": null,
-      "externalUrl": "https://www.youtube.com/watch?v=woaOfwGPuIE"
+      "externalUrl": "https://vimeo.com/1146512069",
+      "showreel": true
     },
     {
       "id": "cinematic-studio-strings-cinematic-advertising",
@@ -67,8 +69,8 @@
       "isConcept": true,
       "summary": "Cinematic Advertising",
       "description": "",
-      "brief": "Showcase video for the CSS library, featuring an original track composed entirely with the product's instruments.",
-      "concept": "CSS library showcase, with music produced solely using the library's instruments. Blending landscapes and VFX styled after the plugin's UI.",
+      "brief": "CSS library showcase, with music produced solely using the library's instruments. Blending landscapes and VFX styled after the plugin's UI.",
+      "concept": "filmmaking - vfx - ui animation - custom music made with promoted product",
       "tools": [
         "After effects",
         "Illustrator",
@@ -79,9 +81,9 @@
         "mp4": null,
         "webm": null
       },
-      "poster": "assets/affiches/Affiche ads css.png",
+      "poster": "assets/affiches/Affiche ads css.webp",
       "durationSeconds": null,
-      "externalUrl": null,
+      "externalUrl": "https://vimeo.com/1172548094",
       "hiddenSections": [
         "description"
       ]
@@ -97,7 +99,7 @@
       "summary": "- Short Advertising",
       "description": "",
       "brief": "A video showcasing the spectral decomposition feature of Novum by Dawesome",
-      "concept": "Built around the Timbre Flower, with bespoke UI animations moving in sync with the music.",
+      "concept": "ui animation - custom music",
       "tools": [
         "After effects",
         "Figma",
@@ -107,9 +109,9 @@
         "mp4": null,
         "webm": null
       },
-      "poster": "assets/affiches/Affiche_AD_Novum.png",
+      "poster": "assets/affiches/Affiche_AD_Novum.webp",
       "durationSeconds": null,
-      "externalUrl": null,
+      "externalUrl": "https://vimeo.com/1172545215?share=copy&fl=sv&fe=ci",
       "hiddenSections": [
         "description"
       ]
@@ -123,22 +125,46 @@
       "featured": false,
       "isConcept": true,
       "summary": "motion design + music",
-      "description": "A short showcase video for the soothe2 plugin developed by oeksound",
-      "brief": "",
-      "concept": "Dynamic motion design, custom UI recreation, and bespoke animation paired with music designed to showcase the plugin's key features",
+      "description": "",
+      "brief": "Dynamic motion design, custom UI recreation, and bespoke animation paired with music designed to showcase the plugin's key features",
+      "concept": "ui animation - custom music",
       "tools": [
         "After Effects",
-        "Figma"
+        "Figma",
+        "Fl studio"
       ],
       "video": {
         "mp4": null,
         "webm": null
       },
-      "poster": "assets/affiches/soothe2-ads.png",
+      "poster": "assets/affiches/soothe2-ads.webp",
       "durationSeconds": 0.1,
-      "externalUrl": null,
+      "externalUrl": "https://vimeo.com/1172543586"
+    },
+    {
+      "id": "decathlon",
+      "title": "Decathlon",
+      "year": 2025,
+      "category": "other",
+      "format": "9:16",
+      "featured": false,
+      "isConcept": true,
+      "summary": "Short Explainer",
+      "description": "",
+      "brief": "A short video tracing the history of Decathlon, the French sporting goods retailer",
+      "concept": "Motion design featuring refined visuals and staying true to the brand's art direction.",
+      "tools": [
+        "After effects"
+      ],
+      "video": {
+        "mp4": null,
+        "webm": null
+      },
+      "poster": "assets/affiches/Affiche ads histoire decathlon.webp",
+      "durationSeconds": null,
+      "externalUrl": "https://youtube.com/shorts/abTy0UhyAzY",
       "hiddenSections": [
-        "brief"
+        "description"
       ]
     }
   ]

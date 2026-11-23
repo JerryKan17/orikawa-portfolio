@@ -259,11 +259,23 @@
   applyMotionPreference();
   reduceMotion.addEventListener('change', applyMotionPreference);
 
+  // Hero hors de l'écran : la vidéo et les animations du hero se mettent en pause (classe is-offscreen,
+  // voir styles.css), pour ne pas consommer pendant qu'on lit le reste de la page.
+  const heroOffscreen = () => hero.classList.contains('is-offscreen');
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      hero.classList.toggle('is-offscreen', !entry.isIntersecting);
+      if (!entry.isIntersecting) video.pause();
+      else if (!reduceMotion.matches && !video.hidden && !lbOpen) video.play().catch(() => {});
+    }).observe(hero);
+  }
+
   /* 2b. LIGHTBOX (showreel et projets) ---------------------------------------
      Ouverte par tout élément [data-film] : le bouton « See showreel » et les vignettes de Works.
      Elle lit les données du film (vidéo, titre, type, Brief, Concept, Tools) :
        - pour un projet de Works : dans data/works.json (voir section 2d) ;
-       - pour le showreel : sur le bouton lui-même (data-title, data-meta, data-video…).
+       - pour le showreel : le projet coché « showreel » dans works.json (« showreel": true) ;
+         s'il n'y en a pas (ou si le fichier n'est pas lu), sur le bouton lui-même (data-title, data-meta, data-video…).
      Un film au format 9:16 s'affiche en vertical, avec sa légende à droite.
      Un lien YouTube ou Vimeo (lien externe d'un projet, champ vidéo, ou data-video du showreel)
      est lu dans la lightbox avec le lecteur du site hébergeur (iframe), au lieu d'un nouvel onglet.
@@ -287,7 +299,7 @@
 
   function filmData(trigger) {
     const card = trigger.closest('.work');
-    const work = card && worksById.get(card.dataset.id);
+    const work = (trigger.matches('[data-showreel]') && showreelWork) || (card && worksById.get(card.dataset.id));
     if (work) {
       const embed = workEmbed(work);
       return {
@@ -304,7 +316,7 @@
         vertical: work.format === '9:16' || !!(embed && embed.vertical),
       };
     }
-    // Showreel : data-video peut aussi être un lien YouTube / Vimeo
+    // Showreel sans projet lié : data-video peut aussi être un lien YouTube / Vimeo
     const d = trigger.dataset;
     const embed = embedFor(d.video);
     return {
@@ -313,6 +325,49 @@
       vertical: d.format === '9:16' || !!(embed && embed.vertical),
     };
   }
+
+  /* Proportions de la vidéo (largeur ÷ hauteur) : le cadre de la lightbox s'y adapte (--r, styles.css).
+     - YouTube / Vimeo : vraies dimensions demandées à leur service oEmbed, dès le survol de la carte
+       (la lightbox s'ouvre ainsi le plus souvent directement à la bonne taille), sinon à l'ouverture ;
+     - fichier vidéo (MP4 / WebM, sur le site ou chez un hébergeur) : ses dimensions, lues au chargement ;
+     - en attendant (ou si la réponse n'arrive pas) : le format du projet (16:9 ou 9:16), ou 9:16 pour un Short.
+     Plus haute que large : disposition verticale (légende à côté, cadre sur toute la hauteur). */
+  const RATIO_DEFAULT = 16 / 9;
+  const RATIO_VERTICAL = 9 / 16;
+  const ratioRequests = new Map(); // adresse oEmbed -> promesse des proportions (ou null)
+  const ratioKnown = new Map();    // adresse oEmbed -> proportions déjà reçues
+
+  function setRatio(r) {
+    const ratio = Math.min(3, Math.max(0.4, r)); // garde-fou contre des dimensions aberrantes
+    lightbox.style.setProperty('--r', ratio.toFixed(4));
+    lightbox.classList.toggle('is-vertical', ratio < 1);
+  }
+
+  function embedRatio(embed) {
+    if (!embed || !embed.oembed || !window.fetch) return Promise.resolve(null);
+    if (!ratioRequests.has(embed.oembed)) {
+      const request = fetch(embed.oembed, { credentials: 'omit' })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((d) => {
+          const r = d && Number(d.width) > 0 && Number(d.height) > 0 ? d.width / d.height : null;
+          if (r) ratioKnown.set(embed.oembed, r);
+          return r;
+        })
+        .catch(() => null); // hors ligne, vidéo privée… : on garde le format prévu
+      ratioRequests.set(embed.oembed, request);
+    }
+    return ratioRequests.get(embed.oembed);
+  }
+
+  // Demande anticipée : au survol ou au focus d'un élément qui ouvre un film YouTube / Vimeo
+  function prefetchRatio(e) {
+    const trigger = e.target && e.target.closest && e.target.closest('[data-film]');
+    if (!trigger) return;
+    const film = filmData(trigger);
+    if (film.embed) embedRatio(film.embed);
+  }
+  document.addEventListener('pointerover', prefetchRatio, { passive: true });
+  document.addEventListener('focusin', prefetchRatio);
 
   function clearEmbed() {
     if (lbEmbed) { lbEmbed.remove(); lbEmbed = null; } // retirer l'iframe coupe aussi le son
@@ -348,13 +403,23 @@
     });
     const facts = lightbox.querySelector('.lightbox__facts');
     if (facts) facts.hidden = !facts.querySelector(':scope > div:not([hidden])');
-    lightbox.classList.toggle('is-vertical', !!film.vertical);
+    // Proportions : déjà connues (survol de la carte), sinon le format prévu, corrigé dès que possible
+    const guess = film.vertical ? RATIO_VERTICAL : RATIO_DEFAULT;
+    setRatio((film.embed && ratioKnown.get(film.embed.oembed)) || guess);
     lbMissing.hidden = true;
     clearEmbed();
-    if (film.embed) { showEmbed(film); return; }
+    if (film.embed) {
+      showEmbed(film);
+      embedRatio(film.embed).then((r) => { if (r && token === lbToken) setRatio(r); });
+      return;
+    }
     lbVideo.hidden = false;
     if (film.poster) lbVideo.poster = film.poster; else lbVideo.removeAttribute('poster');
     if (!film.video) { showMissing(); return; }
+    // Fichier vidéo : ses propres dimensions, dès qu'elles sont lues
+    lbVideo.addEventListener('loadedmetadata', () => {
+      if (token === lbToken && lbVideo.videoWidth && lbVideo.videoHeight) setRatio(lbVideo.videoWidth / lbVideo.videoHeight);
+    }, { once: true });
     // Vidéo absente (pas encore ajoutée) : message à la place
     lbVideo.addEventListener('error', () => { if (token === lbToken) showMissing(); }, { once: true });
     // WebM s'il existe et que le navigateur le lit, sinon MP4 (lu partout)
@@ -396,7 +461,7 @@
     clearEmbed();
     document.body.classList.remove('has-lightbox');
     pageParts.forEach((el) => { if (el) el.inert = false; });
-    if (!reduceMotion.matches && !video.hidden) video.play().catch(() => {});
+    if (!reduceMotion.matches && !video.hidden && !heroOffscreen()) video.play().catch(() => {});
 
     // On cache l'élément et on libère la vidéo une fois la fermeture jouée
     lbHideTimer = setTimeout(() => {
@@ -417,7 +482,13 @@
   // Délégation : marche aussi pour les cartes créées après le chargement (section 2d)
   document.addEventListener('click', (e) => {
     const trigger = e.target.closest('[data-film]');
-    if (trigger) openLightbox(trigger);
+    if (!trigger) return;
+    // Showreel lié à un projet dont le lien n'est ni YouTube ni Vimeo : nouvel onglet, comme sa carte
+    if (trigger.matches('[data-showreel]') && showreelWork && opensTab(showreelWork)) {
+      window.open(showreelWork.externalUrl, '_blank', 'noopener');
+      return;
+    }
+    openLightbox(trigger);
   });
   lbClose.addEventListener('click', () => closeLightbox());
   // Clic en dehors de la vidéo et du texte : fermeture. Le panneau laisse passer les clics
@@ -481,6 +552,7 @@
   const worksList = document.querySelector('[data-works-list]');
   const worksFeatured = document.querySelector('[data-works-featured]') || worksList;
   const worksById = new Map();
+  let showreelWork = null; // projet ouvert par « See showreel » (champ « showreel »), sinon les data-* du bouton
 
   /* Liens YouTube / Vimeo -> adresse du lecteur intégré (ou null si le lien n'en est pas un).
      YouTube : watch?v=, youtu.be/, shorts/ (vertical), embed/, live/ ; « t= » (début) est conservé.
@@ -507,7 +579,12 @@
       const p = new URLSearchParams({ autoplay: '1', rel: '0', playsinline: '1' });
       const start = toSeconds(u.searchParams.get('t') || u.searchParams.get('start'));
       if (start) p.set('start', String(start));
-      return { provider: 'YouTube', vertical, src: 'https://www.youtube-nocookie.com/embed/' + id + '?' + p };
+      return {
+        provider: 'YouTube', vertical, src: 'https://www.youtube-nocookie.com/embed/' + id + '?' + p,
+        // Dimensions réelles : seulement si on demande une taille maximale (sinon toujours 16:9)
+        oembed: 'https://www.youtube.com/oembed?format=json&maxwidth=2000&maxheight=2000&url=' +
+          encodeURIComponent('https://www.youtube.com/watch?v=' + id),
+      };
     }
 
     if (host === 'vimeo.com' || host === 'player.vimeo.com') {
@@ -516,7 +593,11 @@
         const p = new URLSearchParams({ autoplay: '1', dnt: '1', title: '0', byline: '0', portrait: '0' });
         const hash = u.searchParams.get('h') || m[2];
         if (hash) p.set('h', hash);
-        return { provider: 'Vimeo', vertical: false, src: 'https://player.vimeo.com/video/' + m[1] + '?' + p };
+        return {
+          provider: 'Vimeo', vertical: false, src: 'https://player.vimeo.com/video/' + m[1] + '?' + p,
+          oembed: 'https://vimeo.com/api/oembed.json?maxwidth=2000&maxheight=2000&url=' +
+            encodeURIComponent('https://vimeo.com/' + m[1] + (hash ? '/' + hash : '')),
+        };
       }
     }
     return null;
@@ -601,6 +682,8 @@
     // « draft: true » : projet en préparation dans l'éditeur, jamais affiché sur le site
     const all = (Array.isArray(data && data.works) ? data.works : []).filter((w) => w && !w.draft);
     all.forEach((w) => worksById.set(w.id, w));
+    // « showreel: true » : ce projet est lu par le bouton « See showreel » du hero (le premier, s'il y en a plusieurs)
+    showreelWork = all.find((w) => w.showreel) || null;
     // Le projet à la une d'abord, puis les autres dans l'ordre du fichier
     const featured = all.find((w) => w.featured);
     const ordered = featured ? [featured, ...all.filter((w) => w !== featured)] : all;
@@ -867,7 +950,10 @@
     navLinks.forEach((a) => {
       const on = !!current && !!current.id && a.getAttribute('href') === '#' + current.id;
       a.classList.toggle('is-current', on);
-      if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+      // Seulement quand ça change : appelé à chaque image du défilement
+      if (on !== a.hasAttribute('aria-current')) {
+        if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+      }
     });
   }
   let scrollFrame = 0;
@@ -951,6 +1037,20 @@
   // de l'écran élargirait la page sur téléphone. Recalculé au survol / au toucher (la bulle a pu bouger).
   const bubbles = Array.from(document.querySelectorAll('.bubble'));
   const placeAllGifs = () => bubbles.forEach(placeGif);
+
+  // Chargement différé : les GIF (data-gif) ne sont téléchargés qu'à l'approche de la section About,
+  // au lieu d'alourdir le chargement de la page. Fichier absent : le dégradé reste affiché.
+  const gifs = Array.from(document.querySelectorAll('.bubble__gif[data-gif]'));
+  const loadGifs = () => gifs.forEach((g) => g.style.setProperty('--gif', 'url(' + JSON.stringify(g.dataset.gif) + ')'));
+  const skills = document.querySelector('.about__skills');
+  if (skills && 'IntersectionObserver' in window) {
+    const gifIO = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      gifIO.disconnect();
+      loadGifs();
+    }, { rootMargin: '600px 0px' });
+    gifIO.observe(skills);
+  } else loadGifs();
   bubbles.forEach((b) => {
     b.addEventListener('pointerenter', () => placeGif(b));
     b.addEventListener('focus', () => placeGif(b));
@@ -1160,32 +1260,47 @@
     const kick = () => { if (!frame) frame = requestAnimationFrame(render); };
 
     // --- Événements -----------------------------------------------------------
+    let hidden = true;
+    function hide() {
+      if (hidden) return;
+      hidden = true;
+      cursor.classList.add('is-hidden');
+    }
+
     document.addEventListener('pointermove', (e) => {
       if (e.pointerType !== 'mouse') return;
-      if (x < 0) {
-        // Premier mouvement : les traits partent de la souris, le curseur du système s'efface
+      // Bord d'un lecteur YouTube / Vimeo : la souris passe dans l'iframe, le nôtre s'efface
+      if (e.target.tagName === 'IFRAME') { hide(); return; }
+      if (x < 0) document.documentElement.classList.add('has-cursor'); // le curseur du système s'efface
+      if (hidden) {
+        // Retour sur la page (premier mouvement, sortie d'un lecteur ou de la fenêtre) : les traits
+        // repartent de la souris, au lieu de traverser l'écran depuis l'endroit où ils avaient disparu
         Object.values(layers).forEach((l) => { l.x = e.clientX; l.y = e.clientY; });
-        document.documentElement.classList.add('has-cursor');
+        hidden = false;
+        cursor.classList.remove('is-hidden');
       }
       x = e.clientX;
       y = e.clientY;
-      cursor.classList.remove('is-hidden');
       update(e.target);
       kick();
     }, { passive: true });
 
     document.addEventListener('pointerdown', (e) => {
-      if (e.pointerType !== 'mouse') { cursor.classList.add('is-hidden'); return; }
+      if (e.pointerType !== 'mouse') { hide(); return; }
       down = true;
       kick();
     });
     document.addEventListener('pointerup', () => { down = false; kick(); });
-    // Sortie de la fenêtre : le curseur s'efface
-    document.documentElement.addEventListener('pointerleave', () => cursor.classList.add('is-hidden'));
-    // Lecteur YouTube / Vimeo (iframe) : la page ne reçoit plus la souris, le lecteur montre son propre
-    // curseur. Le nôtre s'efface, et revient au prochain mouvement hors du lecteur.
-    document.addEventListener('pointerover', (e) => { if (e.target.tagName === 'IFRAME') cursor.classList.add('is-hidden'); });
-    window.addEventListener('blur', () => cursor.classList.add('is-hidden'));
+    // Lecteur YouTube / Vimeo (iframe), ou sortie de la fenêtre : la page ne reçoit plus la souris
+    // (le lecteur montre son propre curseur). Le nôtre s'efface, et revient au prochain mouvement sur la page.
+    // Avec une souris rapide, l'entrée dans l'iframe ne se voit parfois qu'à la sortie de l'élément
+    // précédent (pointerout vers l'iframe, ou vers « rien ») : on écoute les deux.
+    document.addEventListener('pointerover', (e) => { if (e.target.tagName === 'IFRAME') hide(); });
+    document.addEventListener('pointerout', (e) => {
+      const to = e.relatedTarget;
+      if (!to || to.tagName === 'IFRAME') hide();
+    });
+    window.addEventListener('blur', hide);
 
     document.addEventListener('cursor:refresh', () => requestAnimationFrame(refresh));
     let scrollTick = 0;
@@ -1205,6 +1320,16 @@
       }
     });
   }
+
+  /* 6b. IMAGES ET VIDÉOS PROTÉGÉES ---------------------------------------------
+     Pas de menu du clic droit (« Enregistrer l'image sous… », « Ouvrir l'image… ») ni de glisser-déposer
+     sur les visuels : photo, affiches, GIF des bulles, vidéos. Les liens gardent leur menu normal
+     ailleurs sur la page. Voir aussi styles.css (pas de sélection, pas d'appui long sur iPhone).
+     Limite : cela décourage la copie, sans l'empêcher (outils du navigateur, capture d'écran). */
+  const PROTECTED = 'img, video, svg image, .work__media, .work__poster, .about__frame, .bubble__gif, .hero__media, .lightbox__frame';
+  const isProtected = (t) => !!(t && t.closest && t.closest(PROTECTED));
+  document.addEventListener('contextmenu', (e) => { if (isProtected(e.target)) e.preventDefault(); });
+  document.addEventListener('dragstart', (e) => { if (isProtected(e.target)) e.preventDefault(); });
 
   /* 7. CONTACT : E-MAIL ET GRANDE VAGUE ---------------------------------------- */
   // L'adresse e-mail se copie au clic (« copy » devient « copied »).
@@ -1291,13 +1416,19 @@
       pointer = null;
     }
 
+    // Le canvas ne couvre que la bande du bas où la vague (et son halo) se dessine, pas toute la section :
+    // bien moins de pixels à effacer et à envoyer à l'écran à chaque image.
+    // Les calculs restent en coordonnées de la section (la bande est décalée par setTransform).
+    const BAND_ABOVE = 380; // hauteur réservée au-dessus de la vague (amplitude, vibration, halo)
     function resize() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       W = section.clientWidth;
       H = section.clientHeight;
+      const band = Math.min(H, WAVE.bottom + BAND_ABOVE);
+      canvas.style.height = band + 'px';
       canvas.width = Math.round(W * dpr);
-      canvas.height = Math.round(H * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      canvas.height = Math.round(band * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, (band - H) * dpr);
       if (!px) px = targetX = W * 0.5; // bosse de repos au centre, sous le texte centré
       if (still() || !frame) draw(performance.now());
     }
@@ -1393,6 +1524,7 @@
 
     new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
+      section.classList.toggle('is-offscreen', !visible); // pause du dégradé du titre (styles.css)
       if (visible) start();
       else { inside = false; setArmed(false); }
     }, { threshold: 0 }).observe(section);

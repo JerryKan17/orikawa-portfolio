@@ -138,8 +138,6 @@ a { color: inherit; }
    par-dessus le titre. Le filet n'apparaît qu'une fois le hero passé. */
 .site-header.is-scrolled::before {
   background: rgb(255 247 221 / .92);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
 }
 .site-header.is-solid::before {
   background: var(--cream);
@@ -152,7 +150,13 @@ a { color: inherit; }
   --focus: var(--mint);
   text-shadow: 0 1px 24px rgb(19 21 34 / .45);
 }
-.site-header.is-on-dark.is-scrolled::before { background: rgb(19 21 34 / .55); }
+/* Le flou n'est utile que sur ce fond très transparent : sur le crème à 92 %, il ne se voyait pas
+   mais coûtait cher à chaque image du défilement. */
+.site-header.is-on-dark.is-scrolled::before {
+  background: rgb(19 21 34 / .55);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
 
 /* Sur une section foncée (Contact, footer) : le header passe en nuit */
 .site-header.is-dark-section {
@@ -218,16 +222,18 @@ a { color: inherit; }
   transform: scaleX(0);
   transform-origin: left;
   transition: transform var(--t-base) var(--ease-out);
-  animation: drift 3s linear infinite alternate;
+  /* La dérive ne tourne que lorsque le soulignement est visible (survol, section en cours) :
+     animer un fond en continu oblige le navigateur à repeindre à chaque image. */
+  animation: drift 3s linear infinite alternate paused;
 }
 .nav a:not(.btn):hover::after,
-.nav a:not(.btn):focus-visible::after { transform: scaleX(1); }
+.nav a:not(.btn):focus-visible::after { transform: scaleX(1); animation-play-state: running; }
 .site-header.is-on-dark .nav a:not(.btn),
 .site-header.is-dark-section .nav a:not(.btn) {
   --underline: linear-gradient(90deg, var(--cream), var(--mint) 50%, var(--cream));
 }
 /* Section en cours : son lien garde un soulignement discret */
-.nav a.is-current:not(.btn)::after { transform: scaleX(1); opacity: .45; }
+.nav a.is-current:not(.btn)::after { transform: scaleX(1); opacity: .45; animation-play-state: running; }
 .nav a.is-current:not(.btn):hover::after { opacity: 1; }
 
 /* Bouton des sons : les trois traits de la vague du logo, suivis d'une annotation
@@ -511,19 +517,30 @@ a { color: inherit; }
 /* 4b. VAGUES DÉCORATIVES -------------------------------------------------- */
 /* La vague du logo (3 traits : menthe, bleu, nuit), en fine bande qui défile lentement.
    Posée entre les sections. Les bords s'effacent en fondu. .divider--dark : version pour fond foncé. */
+/* Le motif est porté par ::before, plus large d'un motif (48 px), qui glisse par transform :
+   le défilement est assuré par la carte graphique, sans repeindre. */
 .divider {
+  --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='22' fill='none' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke='%2329E3BE' d='M0 3l12 6 12-6 12 6 12-6'/%3E%3Cpath stroke='%23323A72' d='M0 8l12 6 12-6 12 6 12-6'/%3E%3Cpath stroke='%23131522' d='M0 13l12 6 12-6 12 6 12-6'/%3E%3C/svg%3E");
+  position: relative;
   height: 22px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='22' fill='none' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke='%2329E3BE' d='M0 3l12 6 12-6 12 6 12-6'/%3E%3Cpath stroke='%23323A72' d='M0 8l12 6 12-6 12 6 12-6'/%3E%3Cpath stroke='%23131522' d='M0 13l12 6 12-6 12 6 12-6'/%3E%3C/svg%3E") 0 50% / 48px 22px repeat-x;
+  overflow: hidden;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
   mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+}
+.divider::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 -48px;
+  background: var(--wave) 0 50% / 48px 22px repeat-x;
   animation: wave-drift 5s linear infinite;
 }
 .divider--dark {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='22' fill='none' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke='%2329E3BE' d='M0 3l12 6 12-6 12 6 12-6'/%3E%3Cpath stroke='%23FFF7DD' stroke-opacity='.45' d='M0 8l12 6 12-6 12 6 12-6'/%3E%3Cpath stroke='%23FFF7DD' d='M0 13l12 6 12-6 12 6 12-6'/%3E%3C/svg%3E");
-  animation-direction: reverse;
+  --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='22' fill='none' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke='%2329E3BE' d='M0 3l12 6 12-6 12 6 12-6'/%3E%3Cpath stroke='%23FFF7DD' stroke-opacity='.45' d='M0 8l12 6 12-6 12 6 12-6'/%3E%3Cpath stroke='%23FFF7DD' d='M0 13l12 6 12-6 12 6 12-6'/%3E%3C/svg%3E");
 }
+.divider--dark::before { animation-direction: reverse; }
 @keyframes wave-drift {
-  to { background-position-x: 48px; }
+  from { transform: translateX(0); }
+  to   { transform: translateX(48px); }
 }
 
 /* 5. HERO ----------------------------------------------------------------- */
@@ -547,13 +564,27 @@ a { color: inherit; }
   transform: scale(1.06);
   transition: transform var(--t-slow) var(--ease-in-out);
 }
+/* Dégradé de remplacement (tant qu'il n'y a pas de vidéo). Il était animé par background-position,
+   ce qui repeignait tout l'écran à chaque image sous le voile en « screen » : la principale cause
+   des ralentissements. Le calque fait maintenant 3 × la taille du hero et glisse par transform
+   (même rendu, mais déplacé par la carte graphique). */
 .hero__fallback {
   position: absolute;
-  inset: 0;
+  top: -100%;
+  left: 0;
+  width: 300%;
+  height: 300%;
   background: linear-gradient(115deg, var(--night) 0%, var(--blue) 28%, var(--mint) 52%, var(--blue) 74%, var(--night) 100%);
-  background-size: 300% 300%;
-  animation: drift 18s linear infinite alternate;
+  animation: fallback-drift 18s linear infinite alternate;
 }
+@keyframes fallback-drift {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-66.6667%); }
+}
+/* Section hors de l'écran (hero, contact : classe posée par main.js) : ses animations en boucle s'arrêtent */
+.is-offscreen *,
+.is-offscreen *::before,
+.is-offscreen *::after { animation-play-state: paused !important; }
 @keyframes drift {
   from { background-position: 0% 50%; }
   to   { background-position: 100% 50%; }
@@ -688,10 +719,10 @@ a { color: inherit; }
   transform: scaleX(0);
   transform-origin: left;
   transition: transform var(--t-base) var(--ease-out);
-  animation: drift 3s linear infinite alternate;
+  animation: drift 3s linear infinite alternate paused; /* ne tourne qu'au survol */
 }
 .hero__works:hover .hero__works-label::after,
-.hero__works:focus-visible .hero__works-label::after { transform: scaleX(1); }
+.hero__works:focus-visible .hero__works-label::after { transform: scaleX(1); animation-play-state: running; }
 .hero__arrow {
   width: 14px;
   height: 24px;
@@ -752,9 +783,13 @@ a { color: inherit; }
 /* Fond nuit flouté. Trois colonnes : [vide] [vidéo] [légende].
    Les deux colonnes de côté ont la même largeur : la vidéo est exactement au centre de l'écran,
    la légende (titre, type, Brief, Concept, Tools) se pose à sa droite, alignée sur le bas de la vidéo.
-   Même disposition en 16:9 et en 9:16 ; seule la forme de la vidéo change.
+   Même disposition quelles que soient les proportions de la vidéo ; seule la forme du cadre change.
+   --r : proportions de la vidéo (largeur ÷ hauteur), posées par main.js d'après la vidéo elle-même
+   (YouTube / Vimeo : leurs vraies dimensions ; fichier MP4 : ses dimensions). 16:9 par défaut ;
+   une vidéo plus haute que large passe en disposition verticale (.is-vertical).
    Ouverture : le fond apparaît, la vidéo monte et se déploie, puis la légende suit. */
 .lightbox {
+  --r: 1.7778;
   --focus: var(--mint);
   --side: clamp(12rem, 16vw, 17rem);   /* largeur de la légende (et de la colonne vide en miroir) */
   --gap: var(--space-12);              /* espace entre la vidéo et les colonnes de côté */
@@ -806,9 +841,9 @@ a { color: inherit; }
 .lightbox__frame {
   position: relative;
   grid-column: 2;
-  /* 16:9 : la plus grande taille qui tient en largeur (entre les colonnes) et en hauteur */
-  width: min(var(--avail-w), var(--avail-h) * 16 / 9);
-  aspect-ratio: 16 / 9;
+  /* La plus grande taille qui tient en largeur (entre les colonnes) et en hauteur, aux proportions --r */
+  width: min(var(--avail-w), var(--avail-h) * var(--r));
+  aspect-ratio: var(--r);
   border-radius: var(--radius-m);
   overflow: hidden;
   background: var(--night);
@@ -951,15 +986,10 @@ a { color: inherit; }
 }
 .has-lightbox { overflow: hidden; }
 
-/* Film vertical (format 9:16) : même principe — vidéo au centre, légende à droite.
+/* Film vertical (plus haut que large, ex. 9:16) : même principe — vidéo au centre, légende à droite.
    La vidéo prend toute la hauteur ; comme elle laisse plus de place en largeur, la colonne de
    légende est plus large, et la légende est centrée en hauteur face à la vidéo. */
 .lightbox.is-vertical { --side: clamp(14rem, 24vw, 24rem); }
-.lightbox.is-vertical .lightbox__frame {
-  width: auto;
-  height: min(var(--avail-h), var(--avail-w) * 16 / 9);
-  aspect-ratio: 9 / 16;
-}
 .lightbox.is-vertical .lightbox__caption {
   align-self: center;
   max-width: 22rem;
@@ -1228,10 +1258,10 @@ a { color: inherit; }
   transform: scaleX(0);
   transform-origin: left;
   transition: transform var(--t-base) var(--ease-out);
-  animation: drift 3s linear infinite alternate;
+  animation: drift 3s linear infinite alternate paused; /* ne tourne qu'au survol */
 }
 .work:has(.work__media:hover) .work__name::after,
-.work:has(.work__media:focus-visible) .work__name::after { transform: scaleX(1); }
+.work:has(.work__media:focus-visible) .work__name::after { transform: scaleX(1); animation-play-state: running; }
 
 /* Projet qui renvoie vers un lien externe : petite flèche sur la vignette */
 .work__badge {
@@ -1328,6 +1358,26 @@ a { color: inherit; }
   inset: 0;
   background: var(--photo) center / cover no-repeat;
 }
+/* Visuels protégés (avec main.js, section 6b) : pas de glisser-déposer, pas de sélection,
+   pas de menu « Enregistrer l'image » à l'appui long sur iPhone. */
+img, video,
+.work__media, .work__poster, .about__frame, .bubble__gif, .hero__media {
+  -webkit-user-drag: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Photo du studio : assets/photos/studio.webp (balise <img>, chargée à l'approche de la section).
+   Recadrée au format 4:5 du cadre ; object-position garde les écrans dans l'image. */
+.about__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 40%;
+}
 .about__placeholder {
   position: relative;
   color: rgb(255 247 221 / .5);
@@ -1387,7 +1437,8 @@ a { color: inherit; }
 }
 .bubble:focus-visible { border-radius: var(--radius-pill); }
 
-/* GIF au survol : --gif: url(assets/…) sur .bubble__gif. En attendant, un dégradé. */
+/* GIF au survol : data-gif="assets/gifs/…" sur .bubble__gif (main.js le charge à l'approche de la section,
+   en posant --gif). Le dégradé est posé dessous : il reste visible tant que le fichier manque ou charge. */
 .bubble__gif {
   position: absolute;
   bottom: calc(100% + 12px);
@@ -1396,7 +1447,9 @@ a { color: inherit; }
   width: 200px;
   aspect-ratio: 4 / 3;
   border-radius: var(--radius-s);
-  background: var(--gif, linear-gradient(135deg, var(--night), var(--blue) 55%, var(--mint) 130%)) center / cover;
+  background:
+    var(--gif, none) center / cover no-repeat,
+    linear-gradient(135deg, var(--night), var(--blue) 55%, var(--mint) 130%);
   box-shadow: 0 16px 40px rgb(19 21 34 / .25);
   opacity: 0;
   pointer-events: none;
@@ -1430,9 +1483,11 @@ a { color: inherit; }
 }
 .contact__waves {
   position: absolute;
-  inset: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   width: 100%;
-  height: 100%;
+  height: 100%; /* main.js la réduit à la bande du bas où la vague se dessine */
   pointer-events: none;
 }
 .contact__inner {
@@ -1573,7 +1628,8 @@ html.menu-open { overflow: hidden; }
   transition: opacity var(--t-base) var(--ease-out);
 }
 .cursor.is-dark { --c-main: var(--cream); --c-halo: var(--night); }
-.cursor.is-hidden { opacity: 0; }
+/* Masqué tout de suite (sans fondu) : en entrant dans un lecteur vidéo, il ne doit pas rester visible à côté */
+.cursor.is-hidden { opacity: 0; transition-duration: 0s; }
 
 /* Les tracés sont dessinés autour de la pointe (0,0) et débordent du SVG d'un pixel */
 .cursor svg {
@@ -1636,7 +1692,7 @@ html.menu-open { overflow: hidden; }
   .lightbox__panel { grid-template-columns: auto; justify-items: center; gap: var(--space-6); }
   .lightbox__frame,
   .lightbox.is-vertical .lightbox__frame { grid-column: 1; }
-  .lightbox__frame { width: min(calc(100vw - 2 * var(--margin)), (var(--avail-h) - var(--cap-h)) * 16 / 9); }
+  .lightbox__frame { width: min(calc(100vw - 2 * var(--margin)), (var(--avail-h) - var(--cap-h)) * var(--r)); }
   .lightbox__caption { grid-column: 1; width: 100%; max-width: 46rem; transform: translateY(12px); }
   .lightbox__facts { grid-template-columns: repeat(3, 1fr); gap: var(--space-4) var(--space-6); }
   /* Vertical : la vidéo est étroite, elle garde sa légende à côté (le duo est centré) */
@@ -1646,7 +1702,10 @@ html.menu-open { overflow: hidden; }
     justify-items: start;
     gap: var(--space-8);
   }
-  .lightbox.is-vertical .lightbox__frame { width: auto; height: var(--avail-h); }
+  /* Toute la hauteur, sans dépasser la largeur laissée par la légende (12rem minimum) */
+  .lightbox.is-vertical .lightbox__frame {
+    width: min(calc(100vw - 2 * var(--margin) - 12rem - var(--space-8)), var(--avail-h) * var(--r));
+  }
   .lightbox.is-vertical .lightbox__caption { grid-column: 2; width: auto; transform: translateX(12px); }
   .lightbox.is-vertical .lightbox__facts { grid-template-columns: 1fr; }
 }
@@ -1700,7 +1759,7 @@ html.menu-open { overflow: hidden; }
   .lightbox__facts { grid-template-columns: 1fr; }
   .lightbox__title { font-size: 1.5rem; }
   .lightbox.is-vertical .lightbox__panel { grid-template-columns: auto; justify-items: center; gap: var(--space-6); }
-  .lightbox.is-vertical .lightbox__frame { height: min(62svh, (100vw - 2 * var(--margin)) * 16 / 9); }
+  .lightbox.is-vertical .lightbox__frame { width: min(calc(100vw - 2 * var(--margin)), 62svh * var(--r)); }
   .lightbox.is-vertical .lightbox__caption { grid-column: 1; width: 100%; max-width: 22rem; transform: translateY(12px); }
   .lightbox.is-vertical .lightbox__title { font-size: 1.5rem; }
 
@@ -1738,10 +1797,10 @@ html.menu-open { overflow: hidden; }
     align-items: center;
     gap: var(--gap);
   }
-  .lightbox__frame {
-    width: min(calc(100vw - 2 * var(--margin) - var(--side) - var(--gap)), var(--avail-h) * 16 / 9);
+  .lightbox__frame,
+  .lightbox.is-vertical .lightbox__frame {
+    width: min(calc(100vw - 2 * var(--margin) - var(--side) - var(--gap)), var(--avail-h) * var(--r));
   }
-  .lightbox.is-vertical .lightbox__frame { width: auto; height: var(--avail-h); }
   .lightbox__caption,
   .lightbox.is-vertical .lightbox__caption {
     grid-column: 2;
@@ -1824,5 +1883,5 @@ html.menu-open { overflow: hidden; }
   }
   .js .reveal { opacity: 1; transform: none; }
   .hero__media { transform: none; }
-  .divider, .hero__arrow, .contact__title .l2 { animation: none; }
+  .divider::before, .hero__arrow, .contact__title .l2 { animation: none; }
 }

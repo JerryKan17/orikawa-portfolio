@@ -25,11 +25,10 @@
         "mp4": null,
         "webm": null
       },
-      "poster": null,
+      "poster": "assets/affiches/Featured-showreel.webp",
       "durationSeconds": null,
-      "externalUrl": null,
-      "showreel": true,
-      "draft": true
+      "externalUrl": "https://vimeo.com/1255847933?share=copy&fl=sv&fe=ci",
+      "showreel": true
     },
     {
       "id": "orion-laurentin-grandeur",
@@ -37,7 +36,7 @@
       "year": 2026,
       "category": "music",
       "format": "16:9",
-      "featured": true,
+      "featured": false,
       "isConcept": false,
       "summary": "Artist Showcase",
       "description": "A showcase highlighting the various projects and musical range of orion laurentin. the music project of orikawa founder Laurentin Rivière.",
@@ -56,8 +55,7 @@
       },
       "poster": "assets/affiches/Featured-grandeur.webp",
       "durationSeconds": null,
-      "externalUrl": "https://vimeo.com/1146512069",
-      "showreel": true
+      "externalUrl": "https://vimeo.com/1146512069"
     },
     {
       "id": "cinematic-studio-strings-cinematic-advertising",

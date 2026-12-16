@@ -246,6 +246,10 @@
     else v.addEventListener('error', cb, { once: true });
   }
   whenVideoFails(video, () => { video.hidden = true; });
+  // Vidéo prête : le dégradé de remplacement est retiré (voir .hero.has-video dans styles.css)
+  const markVideoReady = () => hero.classList.add('has-video');
+  if (video.readyState >= 2) markVideoReady();
+  else video.addEventListener('loadeddata', markVideoReady, { once: true });
 
   // Mouvement réduit : la vidéo reste à l'arrêt.
   function applyMotionPreference() {

@@ -563,6 +563,7 @@ a { color: inherit; }
   z-index: 0;
   transform: scale(1.06);
   transition: transform var(--t-slow) var(--ease-in-out);
+  will-change: transform; /* calque gardé sur la carte graphique : le zoom du survol ne repeint pas la vidéo */
 }
 /* Dégradé de remplacement (tant qu'il n'y a pas de vidéo). Il était animé par background-position,
    ce qui repeignait tout l'écran à chaque image sous le voile en « screen » : la principale cause
@@ -577,6 +578,9 @@ a { color: inherit; }
   background: linear-gradient(115deg, var(--night) 0%, var(--blue) 28%, var(--mint) 52%, var(--blue) 74%, var(--night) 100%);
   animation: fallback-drift 18s linear infinite alternate;
 }
+/* Vidéo prête (classe posée par main.js) : le dégradé, caché dessous, est retiré pour ne plus
+   s'animer pour rien sous la vidéo et le voile en « screen ». */
+.hero.has-video .hero__fallback { display: none; }
 @keyframes fallback-drift {
   from { transform: translateX(0); }
   to   { transform: translateX(-66.6667%); }
@@ -628,8 +632,10 @@ a { color: inherit; }
 
 /* Entrée du titre au chargement : chaque ligne monte, se révèle et se resserre, l'une après l'autre.
    Le bas du hero suit, en fondu. */
+/* « backwards » et non « both » : une fois l'entrée finie, l'animation lâche le titre
+   (sinon le filtre blur(0) et la transformation resteraient posés sur le texte fusionné avec la vidéo). */
 .js .hero__title span {
-  animation: title-in 1.4s cubic-bezier(.16, 1, .3, 1) both;
+  animation: title-in 1.4s cubic-bezier(.16, 1, .3, 1) backwards;
 }
 .js .hero__title .l1 { animation-delay: 200ms; }
 .js .hero__title .l2 { animation-delay: 380ms; }

@@ -18,7 +18,7 @@ Toutes les sections sont en place : hero, Works, About, Contact, lightbox, et le
 ## À faire de ton côté
 
 1. **Polices Adobe** : vérifie dans `styles.css` les noms `--font-title` et `--font-script` et la graisse Heavy (800) d'Effra.
-2. **Vidéos** : pour l'instant, on garde le dégradé animé. La boucle du hero (`assets/hero-loop.mp4`), le showreel (`assets/showreel.mp4`) et les films des projets viendront plus tard. Tant qu'une vidéo est absente, la lightbox affiche « coming soon ».
+2. **Vidéos** : la boucle du hero (`assets/hero-loop.mp4`, avec son image d'attente `assets/hero-poster.jpg`) est en place ; tant qu'elle est absente, le dégradé animé la remplace. Pour la changer : 1920 × 1080, sans son, moins de 5 Mo, encodée par exemple avec `ffmpeg -i source.mp4 -an -c:v libx264 -preset veryslow -crf 26 -profile:v high -pix_fmt yuv420p -g 50 -movflags +faststart assets/hero-loop.mp4`. Le showreel (`assets/showreel.mp4`) et les films des projets viendront plus tard. Tant qu'une vidéo est absente, la lightbox affiche « coming soon ».
 3. **Works** : remplace les noms « Project 02 » à « Project 05 », les types, la description (lorem ipsum) du film mis en avant et les textes `[1–2 lines]` de la lightbox. Pour le showreel : coche « Showreel » sur un projet dans l'éditeur (voir plus bas) ; sinon, remplace les textes écrits sur le bouton « See showreel ».
 4. **Filtres de Works** : « All », « DSP », « Music » et « Other ». Range chaque projet dans sa ou ses catégories avec `data-type` (voir la section Works ci-dessous).
 5. **About** : la note sous le titre, l'accroche, le lorem ipsum et la liste des compétences sont à réécrire. Photo du studio : faite. Ajoute un GIF par bulle (dans `assets/gifs/`, voir About).

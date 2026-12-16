@@ -578,8 +578,16 @@ a { color: inherit; }
   background: linear-gradient(115deg, var(--night) 0%, var(--blue) 28%, var(--mint) 52%, var(--blue) 74%, var(--night) 100%);
   animation: fallback-drift 18s linear infinite alternate;
 }
-/* Vidéo prête (classe posée par main.js) : le dégradé, caché dessous, est retiré pour ne plus
-   s'animer pour rien sous la vidéo et le voile en « screen ». */
+/* La vidéo ne s'affiche qu'une fois lancée pour de bon (classe has-video posée par main.js à l'événement
+   « playing »). Sans lecture (iOS en économie d'énergie, lecture automatique bloquée, mouvement réduit),
+   c'est le dégradé qui reste derrière le titre : l'image d'attente, très claire au centre,
+   rendait le titre blanc sur crème. Une fois la vidéo lancée, le dégradé est retiré pour ne plus
+   s'animer pour rien dessous. */
+.hero__video {
+  opacity: 0;
+  transition: opacity var(--t-slow) var(--ease-out);
+}
+.hero.has-video .hero__video { opacity: 1; }
 .hero.has-video .hero__fallback { display: none; }
 @keyframes fallback-drift {
   from { transform: translateX(0); }
@@ -939,14 +947,15 @@ a { color: inherit; }
 }
 
 .lightbox__close {
+  --close-h: 40px;
   position: fixed;
   z-index: 2;
-  top: calc((var(--header-h) - 40px) / 2);
+  top: calc((var(--header-h) - var(--close-h)) / 2); /* centré sur la hauteur du header, comme le bouton Menu */
   right: var(--margin);
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  height: 40px;
+  height: var(--close-h);
   padding: 0 var(--space-2) 0 var(--space-4);
   border: 1.5px solid rgb(255 247 221 / .35);
   border-radius: var(--radius-pill);
@@ -962,6 +971,26 @@ a { color: inherit; }
 }
 .lightbox__close:hover { border-color: var(--cream); }
 .lightbox__close:focus-visible { border-radius: var(--radius-pill); outline-offset: 3px; }
+/* Croix (écrans tactiles, à la place de la touche « esc ») : les deux traits du bouton Menu, croisés */
+.lightbox__close-icon {
+  display: none;
+  position: relative;
+  width: 16px;
+  height: 10px;
+}
+.lightbox__close-icon::before,
+.lightbox__close-icon::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% - .9px);
+  height: 1.8px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+.lightbox__close-icon::after { transform: rotate(-45deg); }
 .lightbox__close kbd {
   padding: 5px 7px;
   border-radius: var(--radius-s);
@@ -1873,9 +1902,15 @@ html.menu-open { overflow: hidden; }
   .hero__works { padding-block: var(--space-3); }
   .contact__mail { padding-block: var(--space-3); }
   .sound-toggle { height: 44px; }
-  .lightbox__close { height: 44px; padding-left: var(--space-4); }
+  /* Même pastille que le bouton Menu / Close du header : hauteur, marges, écart, et la croix à droite */
+  .lightbox__close { --close-h: 44px; gap: var(--space-3); padding: 0 var(--space-4) 0 var(--space-6); }
   .works__arrow { width: 44px; height: 44px; }
   .lightbox__close kbd { display: none; } /* pas de touche Échap sur un écran tactile */
+  .lightbox__close-icon { display: block; }
+}
+/* Petit téléphone : marge gauche réduite, comme le bouton Menu (après le bloc précédent, qui l'emporterait sinon) */
+@media (pointer: coarse) and (max-width: 400px) {
+  .lightbox__close { padding-left: var(--space-4); }
 }
 
 /* 10. MOUVEMENT RÉDUIT ---------------------------------------------------- */

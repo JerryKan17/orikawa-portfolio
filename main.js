@@ -246,10 +246,19 @@
     else v.addEventListener('error', cb, { once: true });
   }
   whenVideoFails(video, () => { video.hidden = true; });
-  // Vidéo prête : le dégradé de remplacement est retiré (voir .hero.has-video dans styles.css)
-  const markVideoReady = () => hero.classList.add('has-video');
-  if (video.readyState >= 2) markVideoReady();
-  else video.addEventListener('loadeddata', markVideoReady, { once: true });
+  // La vidéo n'apparaît que lorsqu'elle joue vraiment (voir .hero.has-video dans styles.css).
+  // Si iOS bloque la lecture automatique (économie d'énergie…), elle reste cachée et le dégradé
+  // garde le titre lisible ; si elle finit par se lancer (au premier toucher, par exemple), elle apparaît.
+  const markVideoPlaying = () => hero.classList.add('has-video');
+  if (!video.paused && video.readyState >= 3) markVideoPlaying();
+  else video.addEventListener('playing', markVideoPlaying, { once: true });
+  // Lecture automatique refusée : un toucher sur la page compte comme un geste de l'utilisateur,
+  // on retente alors (une seule fois), si le hero est visible et que le mouvement n'est pas réduit.
+  document.addEventListener('pointerdown', () => {
+    if (video.paused && !video.hidden && !reduceMotion.matches && !hero.classList.contains('is-offscreen')) {
+      video.play().catch(() => {});
+    }
+  }, { once: true, passive: true });
 
   // Mouvement réduit : la vidéo reste à l'arrêt.
   function applyMotionPreference() {
